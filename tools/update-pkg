@@ -3,6 +3,10 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Copyright (C) 2023-present Team LibreELEC (https://libreelec.tv)
 
+# a version bump must fetch the real source, not a reusable archive, which
+# would otherwise leave PKG_URL empty and scripts/get would do nothing
+export USE_REUSABLE=no
+
 . config/options ""
 
 # main code
@@ -114,6 +118,7 @@ fi
 for pkgmk in ${PACKAGE_LIST}; do
   # Keep current version to allow rollback on failure.
   prevpkgver=$(grep "^PKG_VERSION=" "${pkgmk}" | sed 's/PKG_VERSION="//' | sed 's/"//')
+  prevsha=$(grep "PKG_SHA256=" "${pkgmk}")
   if [[ $(type -t update_package) == function ]]; then
     update_package
   elif [[ ! $(grep "^PKG_VERSION=.*get_pkg_version" "${pkgmk}") ]]; then
@@ -127,6 +132,10 @@ for pkgmk in ${PACKAGE_LIST}; do
       sed -e "s|^PKG_VERSION=.*|PKG_VERSION=\"${prevpkgver}\"|" -i "${pkgmk}"
       die "Package version not found: ${pkgname}"
     }
+    if [ -n "${prevsha}" -a "${pkgver}" != "${prevpkgver}" ] &&
+       [ "$(grep "PKG_SHA256=" "${pkgmk}")" = "${prevsha}" ]; then
+      die "${pkgname}: PKG_SHA256 not updated, package.mk left uncommitted"
+    fi
   fi
   fullhash=${pkgver}
   # Shorten commit-like versions for commit message.
