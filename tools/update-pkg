@@ -118,7 +118,7 @@ fi
 for pkgmk in ${PACKAGE_LIST}; do
   # Keep current version to allow rollback on failure.
   prevpkgver=$(grep "^PKG_VERSION=" "${pkgmk}" | sed 's/PKG_VERSION="//' | sed 's/"//')
-  prevsha=$(grep "PKG_SHA256=" "${pkgmk}")
+  prevsha=$(grep "PKG_SHA256=" "${pkgmk}" || true)
   if [[ $(type -t update_package) == function ]]; then
     update_package
   elif [[ ! $(grep "^PKG_VERSION=.*get_pkg_version" "${pkgmk}") ]]; then
