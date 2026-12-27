@@ -12,16 +12,18 @@ PKG_LONGDESC="mold is a faster drop-in replacement for existing Unix linkers"
 PKG_TOOLCHAIN="manual"
 
 # the prebuilt mold:host published as mold-reusable, one for all targets
-if ! reusable_host_tool mold mimalloc &&
-   listcontains "${BUILD_REUSABLE}" "(all|mold:host)"; then
+if listcontains "${BUILD_REUSABLE}" "(all|mold:host)"; then
+  reusable_names mold mimalloc
   PKG_DEPENDS_HOST+=" patchelf:host"
+elif reusable_host_tool mold mimalloc; then
+  PKG_DEPENDS_HOST="mold-reusable:host"
 fi
 
 # gcc:host depends on mold:host when MOLD_SUPPORT=yes, and rust:host, cargo:host
 # and cargo-reusable:host depend on the toolchain. So only unpack a prebuilt
 # rust: the cargo-reusable archive when rust uses it, else the rust snapshots.
 if [ "${PKG_REUSABLE}" = "yes" ]; then
-  PKG_DEPENDS_HOST="mold-reusable:host"
+  PKG_DEPENDS_UNPACK=""
 elif [ "$(get_pkg_variable rust PKG_REUSABLE)" = "yes" ]; then
   # the reusable cargo links against libssl
   PKG_DEPENDS_HOST+=" openssl:host"
