@@ -205,12 +205,12 @@ index 45588b79b3d4..15560b1b004e 100644
  
  static struct drm_framebuffer *
 diff --git a/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c b/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
-index ef1e1fc2dc9e..89fad5c35b18 100644
+index 97b5807afad5..7d725087b395 100644
 --- a/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
 +++ b/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
-@@ -105,6 +105,20 @@ enum vop2_afbc_format {
- 
- #define VOP2_MAX_DCLK_RATE		600000000ULL
+@@ -104,6 +104,20 @@ enum vop2_afbc_format {
+ 	VOP2_AFBC_FMT_INVALID = -1,
+ };
  
 +/*
 + * All video ports fetch their scanout data over a single AXI clock.  The
@@ -229,7 +229,7 @@ index ef1e1fc2dc9e..89fad5c35b18 100644
  /*
   * bus-format types.
   */
-@@ -1046,6 +1060,174 @@ static bool vop2_gamma_lut_in_use(struct vop2 *vop2, struct vop2_video_port *vp)
+@@ -1045,6 +1059,174 @@ static bool vop2_gamma_lut_in_use(struct vop2 *vop2, struct vop2_video_port *vp)
  	return gamma_en_vp_id != nr_vps && gamma_en_vp_id != vp->id;
  }
  
@@ -404,7 +404,7 @@ index ef1e1fc2dc9e..89fad5c35b18 100644
  static void vop2_crtc_atomic_disable(struct drm_crtc *crtc,
  				     struct drm_atomic_commit *state)
  {
-@@ -2063,6 +2245,26 @@ static int vop2_crtc_atomic_check(struct drm_crtc *crtc,
+@@ -2066,6 +2248,26 @@ static int vop2_crtc_atomic_check(struct drm_crtc *crtc,
  	if (ret)
  		return ret;
  
@@ -431,7 +431,7 @@ index ef1e1fc2dc9e..89fad5c35b18 100644
  	drm_atomic_crtc_state_for_each_plane(plane, crtc_state)
  		nplanes++;
  
-@@ -2971,6 +3173,8 @@ static int vop2_bind(struct device *dev, struct device *master, void *data)
+@@ -2976,6 +3178,8 @@ static int vop2_bind(struct device *dev, struct device *master, void *data)
  		return dev_err_probe(drm->dev, PTR_ERR(vop2->aclk),
  				     "failed to get aclk source\n");
  
@@ -440,7 +440,7 @@ index ef1e1fc2dc9e..89fad5c35b18 100644
  	vop2->pclk = devm_clk_get_optional(vop2->dev, "pclk_vop");
  	if (IS_ERR(vop2->pclk))
  		return dev_err_probe(drm->dev, PTR_ERR(vop2->pclk),
-@@ -3045,10 +3249,27 @@ static int vop2_bind(struct device *dev, struct device *master, void *data)
+@@ -3052,10 +3256,27 @@ static int vop2_bind(struct device *dev, struct device *master, void *data)
  
  	rockchip_drm_dma_init_device(vop2->drm, vop2->dev);
  
@@ -468,7 +468,7 @@ index ef1e1fc2dc9e..89fad5c35b18 100644
  err_crtcs:
  	vop2_destroy_crtcs(vop2);
  
-@@ -3058,9 +3279,15 @@ static int vop2_bind(struct device *dev, struct device *master, void *data)
+@@ -3065,9 +3286,15 @@ static int vop2_bind(struct device *dev, struct device *master, void *data)
  static void vop2_unbind(struct device *dev, struct device *master, void *data)
  {
  	struct vop2 *vop2 = dev_get_drvdata(dev);
