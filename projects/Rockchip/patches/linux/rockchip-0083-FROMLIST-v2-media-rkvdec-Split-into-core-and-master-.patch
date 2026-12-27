@@ -1,8 +1,8 @@
-From d198596cc35f8b84b16bcf559cb1b51c77ca44d7 Mon Sep 17 00:00:00 2001
+From a92a3aac1eaf5995ab7075b141a24b0cf8ad6538 Mon Sep 17 00:00:00 2001
 From: Detlev Casanova <detlev.casanova@collabora.com>
 Date: Mon, 10 Aug 2026 11:22:14 -0400
-Subject: [PATCH 083/280] FROMLIST(v2): media: rkvdec: Split into core and
- master platform drivers
+Subject: [PATCH] FROMLIST(v2): media: rkvdec: Split into core and master
+ platform drivers
 
 Prepare the driver for multi-core support by restructuring around the
 component framework, based on what rga does.
@@ -24,6 +24,8 @@ device and watchdog, as done for the other backends]
 
 Assisted-by: Claude:claude-opus-5-5
 Signed-off-by: Christian Hewitt <christianshewitt@gmail.com>
+[heitbaum: rebased onto 7.4, keeping 1b6d63de87fc, 1e93157ca856 and the
+ devm_kzalloc_obj() conversion from 4dd10fbbeb9c in the restructured code]
 ---
  .../platform/rockchip/rkvdec/rkvdec-h264.c    |  17 +-
  .../platform/rockchip/rkvdec/rkvdec-hevc.c    |  16 +-
@@ -35,9 +37,9 @@ Signed-off-by: Christian Hewitt <christianshewitt@gmail.com>
  .../rockchip/rkvdec/rkvdec-vdpu383-h264.c     |  24 +-
  .../rockchip/rkvdec/rkvdec-vdpu383-hevc.c     |  26 +-
  .../platform/rockchip/rkvdec/rkvdec-vp9.c     |  27 +-
- .../media/platform/rockchip/rkvdec/rkvdec.c   | 506 ++++++++++++------
+ .../media/platform/rockchip/rkvdec/rkvdec.c   | 501 ++++++++++++------
  .../media/platform/rockchip/rkvdec/rkvdec.h   |  23 +-
- 12 files changed, 487 insertions(+), 297 deletions(-)
+ 12 files changed, 486 insertions(+), 293 deletions(-)
 
 diff --git a/drivers/media/platform/rockchip/rkvdec/rkvdec-h264.c b/drivers/media/platform/rockchip/rkvdec/rkvdec-h264.c
 index ffa606038192..d3841dc84d35 100644
@@ -177,7 +179,7 @@ index 88e90c438eb9..da29582d35d2 100644
  	return 0;
  }
 diff --git a/drivers/media/platform/rockchip/rkvdec/rkvdec-rcb.c b/drivers/media/platform/rockchip/rkvdec/rkvdec-rcb.c
-index 191f78278c01..44df5b6df80c 100644
+index 7061b61b0445..c66247b0872a 100644
 --- a/drivers/media/platform/rockchip/rkvdec/rkvdec-rcb.c
 +++ b/drivers/media/platform/rockchip/rkvdec/rkvdec-rcb.c
 @@ -29,38 +29,37 @@ static size_t rkvdec_rcb_size(const struct rcb_size_info *size_info,
@@ -274,9 +276,9 @@ index 191f78278c01..44df5b6df80c 100644
  		return 0;
  	}
  
--	ctx->rcb_config = devm_kzalloc(rkvdec->dev, sizeof(*ctx->rcb_config), GFP_KERNEL);
+-	ctx->rcb_config = devm_kzalloc_obj(rkvdec->dev, *ctx->rcb_config);
 -	if (!ctx->rcb_config)
-+	core->rcb_config = devm_kzalloc(core->dev, sizeof(*core->rcb_config), GFP_KERNEL);
++	core->rcb_config = devm_kzalloc_obj(core->dev, *core->rcb_config);
 +	if (!core->rcb_config)
  		return -ENOMEM;
  
@@ -907,7 +909,7 @@ index 495738762713..a3f40607f11e 100644
  	kfree(vp9_ctx);
  }
 diff --git a/drivers/media/platform/rockchip/rkvdec/rkvdec.c b/drivers/media/platform/rockchip/rkvdec/rkvdec.c
-index d5e36485c1ec..58f8756ef118 100644
+index 11e9f6210645..839249b4bc61 100644
 --- a/drivers/media/platform/rockchip/rkvdec/rkvdec.c
 +++ b/drivers/media/platform/rockchip/rkvdec/rkvdec.c
 @@ -11,12 +11,14 @@
@@ -1316,9 +1318,9 @@ index d5e36485c1ec..58f8756ef118 100644
 -		return -EINVAL;
 +		return dev_err_probe(&pdev->dev, -ENODEV, "failed to get match data\n");
  
--	rkvdec = devm_kzalloc(&pdev->dev, sizeof(*rkvdec), GFP_KERNEL);
+-	rkvdec = devm_kzalloc_obj(&pdev->dev, *rkvdec);
 -	if (!rkvdec)
-+	core = devm_kzalloc(&pdev->dev, sizeof(*core), GFP_KERNEL);
++	core = devm_kzalloc_obj(&pdev->dev, *core);
 +	if (!core)
  		return -ENOMEM;
  
@@ -1378,17 +1380,14 @@ index d5e36485c1ec..58f8756ef118 100644
  	}
  
  	ret = dma_set_coherent_mask(&pdev->dev, DMA_BIT_MASK(32));
-@@ -2034,32 +2022,26 @@ static int rkvdec_probe(struct platform_device *pdev)
+@@ -2034,30 +2022,24 @@ static int rkvdec_probe(struct platform_device *pdev)
  
  	ret = devm_request_threaded_irq(&pdev->dev, irq, NULL,
  					rkvdec_irq_handler, IRQF_ONESHOT,
 -					dev_name(&pdev->dev), rkvdec);
 +					dev_name(&pdev->dev), core);
- 	if (ret) {
--		dev_err(&pdev->dev, "Could not request vdec IRQ\n");
-+		dev_err(&pdev->dev, "Could not request core IRQ\n");
+ 	if (ret)
  		return ret;
- 	}
  
 -	rkvdec->sram_pool = of_gen_pool_get(pdev->dev.of_node, "sram", 0);
 -	if (!rkvdec->sram_pool && rkvdec->variant->num_rcb_sizes > 0)
@@ -1420,13 +1419,10 @@ index d5e36485c1ec..58f8756ef118 100644
  	}
  
  	return 0;
-@@ -2067,60 +2049,254 @@ static int rkvdec_probe(struct platform_device *pdev)
+@@ -2065,54 +2047,251 @@ static int rkvdec_probe(struct platform_device *pdev)
  err_disable_runtime_pm:
  	pm_runtime_dont_use_autosuspend(&pdev->dev);
  	pm_runtime_disable(&pdev->dev);
--
--	if (rkvdec->sram_pool)
--		gen_pool_destroy(rkvdec->sram_pool);
 +	if (core->empty_domain)
 +		iommu_domain_free(core->empty_domain);
  
@@ -1453,7 +1449,6 @@ index d5e36485c1ec..58f8756ef118 100644
 +		iommu_domain_free(core->empty_domain);
  }
  
- #ifdef CONFIG_PM
 -static int rkvdec_runtime_resume(struct device *dev)
 +static int rkvdec_core_runtime_resume(struct device *dev)
  {
@@ -1475,15 +1470,13 @@ index d5e36485c1ec..58f8756ef118 100644
 -	clk_bulk_disable_unprepare(rkvdec->num_clocks, rkvdec->clocks);
  	return 0;
  }
- #endif
  
 -static const struct dev_pm_ops rkvdec_pm_ops = {
 +static const struct dev_pm_ops rkvdec_core_pm_ops = {
- 	SET_SYSTEM_SLEEP_PM_OPS(pm_runtime_force_suspend,
- 				pm_runtime_force_resume)
--	SET_RUNTIME_PM_OPS(rkvdec_runtime_suspend, rkvdec_runtime_resume, NULL)
-+	SET_RUNTIME_PM_OPS(rkvdec_core_runtime_suspend,
-+			   rkvdec_core_runtime_resume, NULL)
+ 	SYSTEM_SLEEP_PM_OPS(pm_runtime_force_suspend, pm_runtime_force_resume)
+-	RUNTIME_PM_OPS(rkvdec_runtime_suspend, rkvdec_runtime_resume, NULL)
++	RUNTIME_PM_OPS(rkvdec_core_runtime_suspend, rkvdec_core_runtime_resume,
++		       NULL)
 +};
 +
 +static struct platform_driver rkvdec_core_pdrv = {
@@ -1492,10 +1485,11 @@ index d5e36485c1ec..58f8756ef118 100644
 +	.driver = {
 +		   .name = "rkvdec-core",
 +		   .of_match_table = of_rkvdec_match,
-+		   .pm = &rkvdec_core_pm_ops,
++		   .pm = pm_ptr(&rkvdec_core_pm_ops),
 +	},
-+};
-+
+ };
+ 
+-static struct platform_driver rkvdec_driver = {
 +static int rkvdec_bind(struct device *dev)
 +{
 +	struct rkvdec_dev *rkvdec = dev_get_drvdata(dev);
@@ -1534,9 +1528,8 @@ index d5e36485c1ec..58f8756ef118 100644
 +static const struct component_master_ops rkvdec_master_ops = {
 +	.bind = rkvdec_bind,
 +	.unbind = rkvdec_unbind,
- };
- 
--static struct platform_driver rkvdec_driver = {
++};
++
 +static int rkvdec_probe(struct platform_device *pdev)
 +{
 +	const struct of_device_id *match_desc = pdev->dev.platform_data;
@@ -1561,7 +1554,7 @@ index d5e36485c1ec..58f8756ef118 100644
 +		return dev_err_probe(dev, -ENODEV,
 +				     "no matching available component devices found\n");
 +
-+	rkvdec = devm_kzalloc(dev, sizeof(*rkvdec), GFP_KERNEL);
++	rkvdec = devm_kzalloc_obj(dev, *rkvdec);
 +	if (!rkvdec)
 +		return -ENOMEM;
 +
@@ -1587,7 +1580,7 @@ index d5e36485c1ec..58f8756ef118 100644
  	.driver = {
 -		   .name = "rkvdec",
 -		   .of_match_table = of_rkvdec_match,
--		   .pm = &rkvdec_pm_ops,
+-		   .pm = pm_ptr(&rkvdec_pm_ops),
 +		.name = "rkvdec",
  	},
  };
@@ -1758,5 +1751,5 @@ index d73ec9442a69..7464fc137c0a 100644
  void rkvdec_quirks_disable_qos(struct rkvdec_ctx *ctx);
  
 -- 
-2.43.0
+2.53.0
 
