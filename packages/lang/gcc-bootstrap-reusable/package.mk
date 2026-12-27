@@ -11,4 +11,5 @@ reusable_archive_package gcc
 
 post_makeinstall_host() {
   setup_gcc_bootstrap
+  rm -f "${STAMPS}/gcc/build_host"
 }
