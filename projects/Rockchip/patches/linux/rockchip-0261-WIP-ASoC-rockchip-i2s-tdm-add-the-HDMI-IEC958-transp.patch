@@ -1,8 +1,8 @@
-From 0cbef8ad970a7b0bd40556d52efb9d8f4e87e6de Mon Sep 17 00:00:00 2001
+From f80483845901c6f6f4dffa945cda2233f61babc1 Mon Sep 17 00:00:00 2001
 From: Christian Hewitt <christianshewitt@gmail.com>
 Date: Mon, 26 Oct 2026 05:11:56 +0000
-Subject: [PATCH 261/280] WIP: ASoC: rockchip: i2s-tdm: add the HDMI IEC958
- transport for dw-hdmi
+Subject: [PATCH] WIP: ASoC: rockchip: i2s-tdm: add the HDMI IEC958 transport
+ for dw-hdmi
 
 The RK3568 HDMI TX (DesignWare HDMI) cannot flag inserted channel status
 as non-audio, so compressed pass-through is sent as PCM. In NLPCM mode it
@@ -15,12 +15,13 @@ translation cannot be bypassed.
 
 Assisted-by: Claude:claude-opus-5-5
 Signed-off-by: Christian Hewitt <christianshewitt@gmail.com>
+[heitbaum: rebased onto 7.4, placing the access and format rules ahead of the rockchip_dai_selectable_formats added by d39bf59dbb6a and .startup in its realigned dai_ops]
 ---
  sound/soc/rockchip/rockchip_i2s_tdm.c | 135 +++++++++++++++++++++++++-
  1 file changed, 134 insertions(+), 1 deletion(-)
 
 diff --git a/sound/soc/rockchip/rockchip_i2s_tdm.c b/sound/soc/rockchip/rockchip_i2s_tdm.c
-index 9e6deadb20c3..1193aac7d3d8 100644
+index 9e6cdb2d81d4..f58eb9f11fbe 100644
 --- a/sound/soc/rockchip/rockchip_i2s_tdm.c
 +++ b/sound/soc/rockchip/rockchip_i2s_tdm.c
 @@ -15,13 +15,22 @@
@@ -68,7 +69,7 @@ index 9e6deadb20c3..1193aac7d3d8 100644
  /*
   * Makes sure that both tx and rx are reset at the same time to sync lrck
   * when clk_trcm > 0.
-@@ -857,8 +874,75 @@ static int rockchip_i2s_tdm_set_bclk_ratio(struct snd_soc_dai *dai,
+@@ -903,6 +920,72 @@ static int rockchip_i2s_tdm_set_bclk_ratio(struct snd_soc_dai *dai,
  	return 0;
  }
  
@@ -138,14 +139,19 @@ index 9e6deadb20c3..1193aac7d3d8 100644
 +				   SNDRV_PCM_HW_PARAM_ACCESS, -1);
 +}
 +
+ static const u64 rockchip_dai_selectable_formats =
+ 	SND_SOC_POSSIBLE_DAIFMT_I2S	|
+ 	SND_SOC_POSSIBLE_DAIFMT_RIGHT_J	|
+@@ -916,6 +999,7 @@ static const u64 rockchip_dai_selectable_formats =
+ 
  static const struct snd_soc_dai_ops rockchip_i2s_tdm_dai_ops = {
- 	.probe = rockchip_i2s_tdm_dai_probe,
-+	.startup = rockchip_i2s_tdm_startup,
- 	.hw_params = rockchip_i2s_tdm_hw_params,
- 	.set_bclk_ratio	= rockchip_i2s_tdm_set_bclk_ratio,
- 	.set_fmt = rockchip_i2s_tdm_set_fmt,
-@@ -867,6 +951,50 @@ static const struct snd_soc_dai_ops rockchip_i2s_tdm_dai_ops = {
- 	.trigger = rockchip_i2s_tdm_trigger,
+ 	.probe				= rockchip_i2s_tdm_dai_probe,
++	.startup			= rockchip_i2s_tdm_startup,
+ 	.hw_params			= rockchip_i2s_tdm_hw_params,
+ 	.prepare			= rockchip_i2s_tdm_prepare,
+ 	.set_bclk_ratio			= rockchip_i2s_tdm_set_bclk_ratio,
+@@ -927,6 +1011,50 @@ static const struct snd_soc_dai_ops rockchip_i2s_tdm_dai_ops = {
+ 	.num_auto_selectable_formats	= 1,
  };
  
 +/*
@@ -195,7 +201,7 @@ index 9e6deadb20c3..1193aac7d3d8 100644
  static const struct snd_soc_component_driver rockchip_i2s_tdm_component = {
  	.name = DRV_NAME,
  	.legacy_dai_naming = 1,
-@@ -1049,6 +1177,7 @@ static const struct rk_i2s_soc_data rk3568_i2s_soc_data = {
+@@ -1109,6 +1237,7 @@ static const struct rk_i2s_soc_data rk3568_i2s_soc_data = {
  	.configs = rk3568_txrx_config,
  	.config_count = ARRAY_SIZE(rk3568_txrx_config),
  	.init = common_soc_init,
@@ -203,7 +209,7 @@ index 9e6deadb20c3..1193aac7d3d8 100644
  };
  
  static const struct rk_i2s_soc_data rv1126_i2s_soc_data = {
-@@ -1396,7 +1525,11 @@ static int rockchip_i2s_tdm_probe(struct platform_device *pdev)
+@@ -1456,7 +1585,11 @@ static int rockchip_i2s_tdm_probe(struct platform_device *pdev)
  	if (ret)
  		goto err_suspend;
  
@@ -217,5 +223,5 @@ index 9e6deadb20c3..1193aac7d3d8 100644
  		goto err_suspend;
  
 -- 
-2.43.0
+2.53.0
 
