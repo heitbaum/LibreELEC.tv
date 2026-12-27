@@ -1,7 +1,7 @@
-From 4f31fab236b7ecec98577c5141a3d2370c6a7ae4 Mon Sep 17 00:00:00 2001
+From ce05b46e2dbdefbbcfec718d2758901678cf12b2 Mon Sep 17 00:00:00 2001
 From: Jonas Karlman <jonas@kwiboo.se>
 Date: Wed, 24 Jun 2026 19:27:24 +0000
-Subject: [PATCH 037/280] FROMLIST(v2): dt-bindings: usb: Add Rockchip RK3568
+Subject: [PATCH] FROMLIST(v2): dt-bindings: usb: Add Rockchip RK3568
  compatible for EHCI and OHCI
 
 The Rockchip RK3568 EHCI/OHCI controller depends on clk_usbphy1_480m
@@ -18,7 +18,7 @@ Signed-off-by: Jonas Karlman <jonas@kwiboo.se>
  2 files changed, 20 insertions(+), 1 deletion(-)
 
 diff --git a/Documentation/devicetree/bindings/usb/generic-ehci.yaml b/Documentation/devicetree/bindings/usb/generic-ehci.yaml
-index ae9fb70d0212..95f4c4cc0463 100644
+index 908b02d9175e..4f61e1545d85 100644
 --- a/Documentation/devicetree/bindings/usb/generic-ehci.yaml
 +++ b/Documentation/devicetree/bindings/usb/generic-ehci.yaml
 @@ -52,6 +52,7 @@ properties:
@@ -29,10 +29,10 @@ index ae9fb70d0212..95f4c4cc0463 100644
                - rockchip,rk3588-ehci
                - snps,hsdk-v1.0-ehci
                - socionext,uniphier-ehci
-@@ -193,6 +194,19 @@ allOf:
-     else:
-       properties:
-         clock-names: false
+@@ -217,6 +218,19 @@ allOf:
+       required:
+         - access-controllers
+         - clocks
 +  - if:
 +      properties:
 +        compatible:
@@ -50,7 +50,7 @@ index ae9fb70d0212..95f4c4cc0463 100644
  unevaluatedProperties: false
  
 diff --git a/Documentation/devicetree/bindings/usb/generic-ohci.yaml b/Documentation/devicetree/bindings/usb/generic-ohci.yaml
-index 322808aaa283..8449ecf3f876 100644
+index 7a8c3c231815..9fb8eb425a33 100644
 --- a/Documentation/devicetree/bindings/usb/generic-ohci.yaml
 +++ b/Documentation/devicetree/bindings/usb/generic-ohci.yaml
 @@ -47,6 +47,7 @@ properties:
@@ -60,8 +60,8 @@ index 322808aaa283..8449ecf3f876 100644
 +              - rockchip,rk3568-ohci
                - rockchip,rk3588-ohci
                - snps,hsdk-v1.0-ohci
-           - const: generic-ohci
-@@ -203,11 +204,15 @@ allOf:
+               - st,stm32mp13-ohci
+@@ -210,11 +211,15 @@ allOf:
        properties:
          compatible:
            contains:
@@ -79,5 +79,5 @@ index 322808aaa283..8449ecf3f876 100644
        properties:
          clocks:
 -- 
-2.43.0
+2.53.0
 
