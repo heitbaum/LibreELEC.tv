@@ -1,8 +1,8 @@
-From 4ffb276f382bb01c91efbba4d09223fa7185650c Mon Sep 17 00:00:00 2001
+From 83e63af3716828f1f126518dc2fc3d10e8908a99 Mon Sep 17 00:00:00 2001
 From: Jonas Karlman <jonas@kwiboo.se>
 Date: Sun, 19 Apr 2026 23:46:05 +0000
-Subject: [PATCH 183/280] WIP: drm/bridge: dw-hdmi: use common HDMI output bus
- format helper
+Subject: [PATCH] WIP: drm/bridge: dw-hdmi: use common HDMI output bus format
+ helper
 
 Replace dw_hdmi_bridge_atomic_get_output_bus_fmts() with
 drm_atomic_helper_bridge_get_hdmi_output_bus_fmts().
@@ -12,15 +12,16 @@ no longer needs its own output bus format enumeration logic. Reuse the
 common DRM helper instead and drop the duplicated code.
 
 Signed-off-by: Jonas Karlman <jonas@kwiboo.se>
+[heitbaum: rebased onto 7.4, where 0af298e62e5c converted the kcalloc() in the removed function to kzalloc_objs()]
 ---
- drivers/gpu/drm/bridge/synopsys/dw-hdmi.c | 134 +---------------------
- 1 file changed, 1 insertion(+), 133 deletions(-)
+ drivers/gpu/drm/bridge/synopsys/dw-hdmi.c | 133 +---------------------
+ 1 file changed, 1 insertion(+), 132 deletions(-)
 
 diff --git a/drivers/gpu/drm/bridge/synopsys/dw-hdmi.c b/drivers/gpu/drm/bridge/synopsys/dw-hdmi.c
-index b6eaca0872b7..8cf55c55e191 100644
+index 9a3b2abe7a60..b5df9585105e 100644
 --- a/drivers/gpu/drm/bridge/synopsys/dw-hdmi.c
 +++ b/drivers/gpu/drm/bridge/synopsys/dw-hdmi.c
-@@ -2277,138 +2277,6 @@ static int dw_hdmi_connector_create(struct dw_hdmi *hdmi)
+@@ -2277,137 +2277,6 @@ static int dw_hdmi_connector_create(struct dw_hdmi *hdmi)
   * DRM Bridge Operations
   */
  
@@ -64,8 +65,7 @@ index b6eaca0872b7..8cf55c55e191 100644
 -
 -	*num_output_fmts = 0;
 -
--	output_fmts = kcalloc(MAX_OUTPUT_SEL_FORMATS, sizeof(*output_fmts),
--			      GFP_KERNEL);
+-	output_fmts = kzalloc_objs(*output_fmts, MAX_OUTPUT_SEL_FORMATS);
 -	if (!output_fmts)
 -		return NULL;
 -
@@ -159,7 +159,7 @@ index b6eaca0872b7..8cf55c55e191 100644
  /*
   * Possible input formats :
   * - MEDIA_BUS_FMT_RGB888_1X24
-@@ -2768,7 +2636,7 @@ static const struct drm_bridge_funcs dw_hdmi_bridge_funcs = {
+@@ -2766,7 +2635,7 @@ static const struct drm_bridge_funcs dw_hdmi_bridge_funcs = {
  	.atomic_create_state = drm_atomic_helper_bridge_create_state,
  	.attach = dw_hdmi_bridge_attach,
  	.atomic_check = dw_hdmi_bridge_atomic_check,
@@ -169,5 +169,5 @@ index b6eaca0872b7..8cf55c55e191 100644
  	.atomic_enable = dw_hdmi_bridge_atomic_enable,
  	.atomic_disable = dw_hdmi_bridge_atomic_disable,
 -- 
-2.43.0
+2.53.0
 
