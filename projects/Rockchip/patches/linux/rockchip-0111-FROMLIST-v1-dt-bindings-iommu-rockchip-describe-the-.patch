@@ -1,21 +1,22 @@
-From 0f2beeacc64775b52ded46a0767dd735fbbc044f Mon Sep 17 00:00:00 2001
+From 89a30e6645e802b15cf8335658ffb416dcccfacf Mon Sep 17 00:00:00 2001
 From: Jiaxing Hu <gahing@gahingwoo.com>
-Date: Thu, 24 Sep 2026 22:21:28 +1200
-Subject: [PATCH 112/280] FROMLIST(v14): dt-bindings: iommu: rockchip: describe
+Date: Tue, 22 Dec 2026 17:17:31 +1300
+Subject: [PATCH 111/118] FROMLIST(v1): dt-bindings: iommu: rockchip: describe
  the RK3576 NPU MMU
 
-The RK3576 NPU MMUs are rk3568-iommu compatible but take five clocks
-instead of two. Give them their own compatible and pin both clock counts in
-allOf.
+The RK3576 NPU IOMMU is compatible with rk3568-iommu but needs four
+clocks: aclk, iface and the two CBUF clocks. Without any one of them the
+IOMMU reset fails and the NPU does not probe.
 
 Signed-off-by: Jiaxing Hu <gahing@gahingwoo.com>
 Acked-by: Conor Dooley <conor.dooley@microchip.com>
+Reviewed-by: Heiko Stuebner <heiko@sntech.de>
 ---
- .../bindings/iommu/rockchip,iommu.yaml        | 28 +++++++++++++++++++
- 1 file changed, 28 insertions(+)
+ .../bindings/iommu/rockchip,iommu.yaml        | 26 +++++++++++++++++++
+ 1 file changed, 26 insertions(+)
 
 diff --git a/Documentation/devicetree/bindings/iommu/rockchip,iommu.yaml b/Documentation/devicetree/bindings/iommu/rockchip,iommu.yaml
-index 6ce41d11ff5e..83d7e7c8e0c2 100644
+index 6ce41d11ff5e..e40c9ac2b463 100644
 --- a/Documentation/devicetree/bindings/iommu/rockchip,iommu.yaml
 +++ b/Documentation/devicetree/bindings/iommu/rockchip,iommu.yaml
 @@ -26,6 +26,7 @@ properties:
@@ -26,7 +27,7 @@ index 6ce41d11ff5e..83d7e7c8e0c2 100644
                - rockchip,rk3588-iommu
            - const: rockchip,rk3568-iommu
  
-@@ -42,14 +43,22 @@ properties:
+@@ -42,14 +43,20 @@ properties:
      minItems: 1
  
    clocks:
@@ -34,7 +35,6 @@ index 6ce41d11ff5e..83d7e7c8e0c2 100644
      items:
        - description: Core clock
        - description: Interface clock
-+      - description: Compute clock
 +      - description: Convolution buffer core clock
 +      - description: Convolution buffer interface clock
  
@@ -43,13 +43,12 @@ index 6ce41d11ff5e..83d7e7c8e0c2 100644
      items:
        - const: aclk
        - const: iface
-+      - const: npu
 +      - const: aclk_cbuf
 +      - const: hclk_cbuf
  
    "#iommu-cells":
      const: 0
-@@ -72,6 +81,25 @@ required:
+@@ -72,6 +79,25 @@ required:
    - clock-names
    - "#iommu-cells"
  
@@ -62,9 +61,9 @@ index 6ce41d11ff5e..83d7e7c8e0c2 100644
 +    then:
 +      properties:
 +        clocks:
-+          minItems: 5
++          minItems: 4
 +        clock-names:
-+          minItems: 5
++          minItems: 4
 +    else:
 +      properties:
 +        clocks:
@@ -76,5 +75,5 @@ index 6ce41d11ff5e..83d7e7c8e0c2 100644
  
  examples:
 -- 
-2.43.0
+2.53.0
 

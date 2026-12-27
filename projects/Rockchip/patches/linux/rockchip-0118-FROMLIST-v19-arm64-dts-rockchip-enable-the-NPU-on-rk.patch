@@ -1,11 +1,14 @@
-From 2b745d83bf18605bcb678556774f6d89b246bd41 Mon Sep 17 00:00:00 2001
+From ae4de4501aa98e20439b3482a29149bee098125a Mon Sep 17 00:00:00 2001
 From: Jiaxing Hu <gahing@gahingwoo.com>
-Date: Thu, 24 Sep 2026 22:21:35 +1200
-Subject: [PATCH 119/280] FROMLIST(v14): arm64: dts: rockchip: enable the NPU
+Date: Tue, 22 Dec 2026 18:29:46 +1300
+Subject: [PATCH 118/118] FROMLIST(v19): arm64: dts: rockchip: enable the NPU
  on rk3576-rock-4d
 
-Enable both NPU cores and their IOMMUs on the ROCK 4D, and make vdd_npu_s0
-the NPU domain's supply so the rail is switched with the domain.
+Enable both NPU cores and their IOMMUs, and make vdd_npu_s0 the supply
+of the NPU power domain.
+
+npu-supply is set because the binding requires it; no driver uses it
+yet.
 
 Signed-off-by: Jiaxing Hu <gahing@gahingwoo.com>
 ---
@@ -13,7 +16,7 @@ Signed-off-by: Jiaxing Hu <gahing@gahingwoo.com>
  1 file changed, 22 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/rockchip/rk3576-rock-4d.dts b/arch/arm64/boot/dts/rockchip/rk3576-rock-4d.dts
-index 81dc5d497896..b7007dadf0d9 100644
+index 5db1d2c0a669..d2a27096f146 100644
 --- a/arch/arm64/boot/dts/rockchip/rk3576-rock-4d.dts
 +++ b/arch/arm64/boot/dts/rockchip/rk3576-rock-4d.dts
 @@ -724,6 +724,10 @@ &pcie0 {
@@ -53,5 +56,5 @@ index 81dc5d497896..b7007dadf0d9 100644
  	status = "okay";
  };
 -- 
-2.43.0
+2.53.0
 

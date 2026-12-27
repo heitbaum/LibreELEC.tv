@@ -1,0 +1,125 @@
+From b0dde3ae424aa1cc4e54ae525279acd59a67cf36 Mon Sep 17 00:00:00 2001
+From: Jiaxing Hu <gahing@gahingwoo.com>
+Date: Tue, 22 Dec 2026 18:29:42 +1300
+Subject: [PATCH 114/118] FROMLIST(v19): accel/rocket: take the core clocks and
+ resets from the devicetree
+
+The RK3576 NPU core has six clocks and one reset, the RK3588 core four
+clocks and two resets. Take all clocks and resets the core node lists
+instead of naming and counting them per SoC; the binding defines them
+and dtbs_check enforces it. The driver only uses them all together.
+
+On the RK3588 the resets are now deasserted in devicetree order, srst_a
+then srst_h; before it was the reverse.
+
+Suggested-by: Daniel Drake <ddrake@baylibre.com>
+Signed-off-by: Jiaxing Hu <gahing@gahingwoo.com>
+Reviewed-by: Daniel Drake <ddrake@baylibre.com>
+Tested-by: Sidong Yang <sidong.yang@furiosa.ai> # RK3588, ROCK 5B+
+---
+ drivers/accel/rocket/rocket_core.c | 25 ++++++++++---------------
+ drivers/accel/rocket/rocket_core.h | 13 +++----------
+ drivers/accel/rocket/rocket_drv.c  |  4 ++--
+ 3 files changed, 15 insertions(+), 27 deletions(-)
+
+diff --git a/drivers/accel/rocket/rocket_core.c b/drivers/accel/rocket/rocket_core.c
+index f62e1ad02bf5..1aadb23b25f6 100644
+--- a/drivers/accel/rocket/rocket_core.c
++++ b/drivers/accel/rocket/rocket_core.c
+@@ -22,20 +22,15 @@ int rocket_core_init(struct rocket_core *core)
+ 	u32 version;
+ 	int err = 0;
+ 
+-	core->resets[0].id = "srst_a";
+-	core->resets[1].id = "srst_h";
+-	err = devm_reset_control_bulk_get_exclusive(&pdev->dev, ARRAY_SIZE(core->resets),
+-						    core->resets);
+-	if (err)
+-		return dev_err_probe(dev, err, "failed to get resets for core %d\n", core->index);
++	core->resets = devm_reset_control_array_get_exclusive(dev);
++	if (IS_ERR(core->resets))
++		return dev_err_probe(dev, PTR_ERR(core->resets),
++				     "failed to get resets for core %d\n", core->index);
+ 
+-	core->clks[ROCKET_CLK_ACLK].id = "aclk";
+-	core->clks[ROCKET_CLK_HCLK].id = "hclk";
+-	core->clks[ROCKET_CLK_NPU].id = "npu";
+-	core->clks[ROCKET_CLK_PCLK].id = "pclk";
+-	err = devm_clk_bulk_get(dev, ARRAY_SIZE(core->clks), core->clks);
+-	if (err)
+-		return dev_err_probe(dev, err, "failed to get clocks for core %d\n", core->index);
++	core->num_clks = devm_clk_bulk_get_all(dev, &core->clks);
++	if (core->num_clks < 0)
++		return dev_err_probe(dev, core->num_clks,
++				     "failed to get clocks for core %d\n", core->index);
+ 
+ 	/*
+ 	 * Record what the compute clock was running at before anything here
+@@ -119,9 +114,9 @@ void rocket_core_fini(struct rocket_core *core)
+ 
+ void rocket_core_reset(struct rocket_core *core)
+ {
+-	reset_control_bulk_assert(ARRAY_SIZE(core->resets), core->resets);
++	reset_control_assert(core->resets);
+ 
+ 	udelay(10);
+ 
+-	reset_control_bulk_deassert(ARRAY_SIZE(core->resets), core->resets);
++	reset_control_deassert(core->resets);
+ }
+diff --git a/drivers/accel/rocket/rocket_core.h b/drivers/accel/rocket/rocket_core.h
+index ec07e4388c81..941992e087f0 100644
+--- a/drivers/accel/rocket/rocket_core.h
++++ b/drivers/accel/rocket/rocket_core.h
+@@ -28,14 +28,6 @@
+ #define rocket_core_writel(core, reg, value) \
+ 	writel(value, (core)->core_iomem + (REG_CORE_##reg) - REG_CORE_S_STATUS)
+ 
+-enum rocket_clk {
+-	ROCKET_CLK_ACLK,
+-	ROCKET_CLK_HCLK,
+-	ROCKET_CLK_NPU,
+-	ROCKET_CLK_PCLK,
+-	ROCKET_CLK_MAX,
+-};
+-
+ struct rocket_core {
+ 	struct device *dev;
+ 	struct rocket_device *rdev;
+@@ -49,8 +41,9 @@ struct rocket_core {
+ 	void __iomem *pc_iomem;
+ 	void __iomem *cna_iomem;
+ 	void __iomem *core_iomem;
+-	struct clk_bulk_data clks[ROCKET_CLK_MAX];
+-	struct reset_control_bulk_data resets[2];
++	struct clk_bulk_data *clks;
++	int num_clks;
++	struct reset_control *resets;
+ 
+ 	struct iommu_group *iommu_group;
+ 
+diff --git a/drivers/accel/rocket/rocket_drv.c b/drivers/accel/rocket/rocket_drv.c
+index e60fdf0ca3ae..e344d28dfbc4 100644
+--- a/drivers/accel/rocket/rocket_drv.c
++++ b/drivers/accel/rocket/rocket_drv.c
+@@ -359,7 +359,7 @@ static int rocket_device_runtime_resume(struct device *dev)
+ 	if (core < 0)
+ 		return -ENODEV;
+ 
+-	err = clk_bulk_prepare_enable(ARRAY_SIZE(rdev->cores[core].clks), rdev->cores[core].clks);
++	err = clk_bulk_prepare_enable(rdev->cores[core].num_clks, rdev->cores[core].clks);
+ 	if (err) {
+ 		dev_err(dev, "failed to enable (%d) clocks for core %d\n", err, core);
+ 		return err;
+@@ -381,7 +381,7 @@ static int rocket_device_runtime_suspend(struct device *dev)
+ 	if (!rocket_job_is_idle(&rdev->cores[core]))
+ 		return -EBUSY;
+ 
+-	clk_bulk_disable_unprepare(ARRAY_SIZE(rdev->cores[core].clks), rdev->cores[core].clks);
++	clk_bulk_disable_unprepare(rdev->cores[core].num_clks, rdev->cores[core].clks);
+ 
+ 	if (atomic_dec_and_test(&rdev->active_cores))
+ 		rocket_npu_restore_boot_rate(&rdev->cores[core]);
+-- 
+2.53.0
+

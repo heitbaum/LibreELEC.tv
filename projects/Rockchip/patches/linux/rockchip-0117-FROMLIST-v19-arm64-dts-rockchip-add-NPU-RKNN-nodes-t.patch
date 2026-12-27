@@ -1,29 +1,32 @@
-From f8ac9974291aab5e65119aa1a6331bc12fc72cb1 Mon Sep 17 00:00:00 2001
+From 33d07b60b2f4326cc4986a987a1bc1664b3f877b Mon Sep 17 00:00:00 2001
 From: Jiaxing Hu <gahing@gahingwoo.com>
-Date: Thu, 24 Sep 2026 22:21:34 +1200
-Subject: [PATCH 118/280] FROMLIST(v14): arm64: dts: rockchip: add NPU (RKNN)
+Date: Tue, 22 Dec 2026 18:29:45 +1300
+Subject: [PATCH 117/118] FROMLIST(v19): arm64: dts: rockchip: add NPU (RKNN)
  nodes to rk3576
 
-Add the two RKNN cores and their IOMMUs, disabled, and label PD_NPU so a
-board can give it the NPU rail. Each core lists both core domains, its own
-first, as tested.
+Add the two NPU cores and their IOMMUs, disabled by default. Core 0 is
+in PD_NPU0, core 1 in PD_NPU1. Label PD_NPU so that boards can give it
+the NPU supply.
 
-Assign CLK_RKNN_DSU0 594 MHz. Nothing in mainline sets its rate or the NPU
-rail, and at the 786 MHz it comes up at, on the 750 mV a ROCK 4D boots
-with, two cores running together write wrong words, 11 to 25 in each pass
-of 5400 rows. 594 MHz is clean, and Rockchip's OPP table asks only 725 mV
-of its 500 and 600 MHz steps.
+Set CLK_RKNN_DSU0 to 594 MHz for now. The Radxa ROCK 4D boots with this
+clock at 786 MHz and the NPU rail at 750 mV, which gives wrong results;
+the vendor OPP table only goes up to 700 MHz at that voltage. The rocket
+driver does not control the voltage yet, so 594 MHz (GPLL/2) is the
+highest rate the clock tree can give within that operating point.
+Voltage and frequency scaling can be added later to match the vendor
+driver more closely.
 
 Signed-off-by: Jiaxing Hu <gahing@gahingwoo.com>
+Reviewed-by: Daniel Drake <ddrake@baylibre.com>
 ---
- arch/arm64/boot/dts/rockchip/rk3576.dtsi | 74 +++++++++++++++++++++++-
- 1 file changed, 73 insertions(+), 1 deletion(-)
+ arch/arm64/boot/dts/rockchip/rk3576.dtsi | 70 +++++++++++++++++++++++-
+ 1 file changed, 69 insertions(+), 1 deletion(-)
 
 diff --git a/arch/arm64/boot/dts/rockchip/rk3576.dtsi b/arch/arm64/boot/dts/rockchip/rk3576.dtsi
-index 501ed646570e..3f077880ae4b 100644
+index 9d9e9d7868a0..29b64e55a67c 100644
 --- a/arch/arm64/boot/dts/rockchip/rk3576.dtsi
 +++ b/arch/arm64/boot/dts/rockchip/rk3576.dtsi
-@@ -1042,7 +1042,7 @@ power: power-controller {
+@@ -1057,7 +1057,7 @@ power: power-controller {
  				#address-cells = <1>;
  				#size-cells = <0>;
  
@@ -32,7 +35,7 @@ index 501ed646570e..3f077880ae4b 100644
  					reg = <RK3576_PD_NPU>;
  					#power-domain-cells = <1>;
  					#address-cells = <1>;
-@@ -1269,6 +1269,78 @@ power-domain@RK3576_PD_VO1 {
+@@ -1276,6 +1276,74 @@ power-domain@RK3576_PD_VO1 {
  			};
  		};
  
@@ -52,7 +55,7 @@ index 501ed646570e..3f077880ae4b 100644
 +			assigned-clock-rates = <594000000>;
 +			resets = <&cru SRST_A_RKNN0>;
 +			reset-names = "srst_a";
-+			power-domains = <&power RK3576_PD_NPU0>, <&power RK3576_PD_NPU1>;
++			power-domains = <&power RK3576_PD_NPU0>;
 +			iommus = <&rknn_mmu_0>;
 +			status = "disabled";
 +		};
@@ -63,10 +66,8 @@ index 501ed646570e..3f077880ae4b 100644
 +			      <0x0 0x27702100 0x0 0x100>;
 +			interrupts = <GIC_SPI 247 IRQ_TYPE_LEVEL_HIGH>;
 +			clocks = <&cru ACLK_RKNN0>, <&cru HCLK_RKNN_ROOT>,
-+				 <&cru CLK_RKNN_DSU0>, <&cru ACLK_RKNN_CBUF>,
-+				 <&cru HCLK_RKNN_CBUF>;
-+			clock-names = "aclk", "iface", "npu",
-+				      "aclk_cbuf", "hclk_cbuf";
++				 <&cru ACLK_RKNN_CBUF>, <&cru HCLK_RKNN_CBUF>;
++			clock-names = "aclk", "iface", "aclk_cbuf", "hclk_cbuf";
 +			#iommu-cells = <0>;
 +			power-domains = <&power RK3576_PD_NPU0>;
 +			status = "disabled";
@@ -88,7 +89,7 @@ index 501ed646570e..3f077880ae4b 100644
 +			assigned-clock-rates = <594000000>;
 +			resets = <&cru SRST_A_RKNN1>;
 +			reset-names = "srst_a";
-+			power-domains = <&power RK3576_PD_NPU1>, <&power RK3576_PD_NPU0>;
++			power-domains = <&power RK3576_PD_NPU1>;
 +			iommus = <&rknn_mmu_1>;
 +			status = "disabled";
 +		};
@@ -99,10 +100,8 @@ index 501ed646570e..3f077880ae4b 100644
 +			      <0x0 0x2770a100 0x0 0x100>;
 +			interrupts = <GIC_SPI 248 IRQ_TYPE_LEVEL_HIGH>;
 +			clocks = <&cru ACLK_RKNN1>, <&cru HCLK_RKNN_ROOT>,
-+				 <&cru CLK_RKNN_DSU0>, <&cru ACLK_RKNN_CBUF>,
-+				 <&cru HCLK_RKNN_CBUF>;
-+			clock-names = "aclk", "iface", "npu",
-+				      "aclk_cbuf", "hclk_cbuf";
++				 <&cru ACLK_RKNN_CBUF>, <&cru HCLK_RKNN_CBUF>;
++			clock-names = "aclk", "iface", "aclk_cbuf", "hclk_cbuf";
 +			#iommu-cells = <0>;
 +			power-domains = <&power RK3576_PD_NPU1>;
 +			status = "disabled";
@@ -112,5 +111,5 @@ index 501ed646570e..3f077880ae4b 100644
  			compatible = "rockchip,rk3576-mali", "arm,mali-bifrost";
  			reg = <0x0 0x27800000 0x0 0x20000>;
 -- 
-2.43.0
+2.53.0
 

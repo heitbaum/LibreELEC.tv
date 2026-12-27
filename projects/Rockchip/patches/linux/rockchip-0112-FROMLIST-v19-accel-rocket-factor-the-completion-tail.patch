@@ -1,27 +1,29 @@
-From aec4d16d3f778db06eca2ea21b315f9e0ab1d622 Mon Sep 17 00:00:00 2001
+From 826c287069a651e19d92fb632132a89946876a3d Mon Sep 17 00:00:00 2001
 From: Jiaxing Hu <gahing@gahingwoo.com>
-Date: Thu, 24 Sep 2026 22:21:25 +1200
-Subject: [PATCH 109/280] FROMLIST(v14): accel/rocket: factor the completion
+Date: Tue, 22 Dec 2026 18:29:40 +1300
+Subject: [PATCH 112/118] FROMLIST(v19): accel/rocket: factor the completion
  tail out of the IRQ handler
 
-Move the part of rocket_job_handle_irq() that starts the next task or
-retires the job into rocket_job_next_locked(). No functional change.
+Move the part of the IRQ handler that starts the next task or finishes
+the job into rocket_job_next_locked(). No functional change.
 
 Signed-off-by: Jiaxing Hu <gahing@gahingwoo.com>
 Reviewed-by: Igor Paunovic <royalnet026@gmail.com>
+Reviewed-by: Heiko Stuebner <heiko@sntech.de>
+Tested-by: Sidong Yang <sidong.yang@furiosa.ai> # RK3588, ROCK 5B+
+[heitbaum: rebased onto the rocket devfreq patch, keeping rocket_devfreq_record_idle() ahead of the factored-out completion tail]
 ---
- drivers/accel/rocket/rocket_job.c | 31 ++++++++++++++++++++-----------
- 1 file changed, 20 insertions(+), 11 deletions(-)
+ drivers/accel/rocket/rocket_job.c | 30 +++++++++++++++++++-----------
+ 1 file changed, 19 insertions(+), 11 deletions(-)
 
 diff --git a/drivers/accel/rocket/rocket_job.c b/drivers/accel/rocket/rocket_job.c
-index 1a487fe3cfee..0255c5c19785 100644
+index 4f399b5d1946..a0c73c5db547 100644
 --- a/drivers/accel/rocket/rocket_job.c
 +++ b/drivers/accel/rocket/rocket_job.c
-@@ -344,6 +344,25 @@ static struct dma_fence *rocket_job_run(struct drm_sched_job *sched_job)
+@@ -372,6 +372,24 @@ static struct dma_fence *rocket_job_run(struct drm_sched_job *sched_job)
  	return ERR_PTR(ret);
  }
  
-+/* Start the job's next task, or retire it. Caller holds job_lock. */
 +static void rocket_job_next_locked(struct rocket_core *core)
 +{
 +	lockdep_assert_held(&core->job_lock);
@@ -34,7 +36,7 @@ index 1a487fe3cfee..0255c5c19785 100644
 +		return;
 +	}
 +
-+	iommu_detach_group(NULL, iommu_group_get(core->dev));
++	iommu_detach_group(NULL, core->iommu_group);
 +	dma_fence_signal(core->in_flight_job->done_fence);
 +	pm_runtime_put_autosuspend(core->dev);
 +	core->in_flight_job = NULL;
@@ -43,7 +45,7 @@ index 1a487fe3cfee..0255c5c19785 100644
  static void rocket_job_handle_irq(struct rocket_core *core)
  {
  	pm_runtime_mark_last_busy(core->dev);
-@@ -359,17 +378,7 @@ static void rocket_job_handle_irq(struct rocket_core *core)
+@@ -387,17 +405,7 @@ static void rocket_job_handle_irq(struct rocket_core *core)
  
  		rocket_devfreq_record_idle(core);
  
@@ -53,7 +55,7 @@ index 1a487fe3cfee..0255c5c19785 100644
 -				return;
 -			}
 -
--			iommu_detach_group(NULL, iommu_group_get(core->dev));
+-			iommu_detach_group(NULL, core->iommu_group);
 -			dma_fence_signal(core->in_flight_job->done_fence);
 -			pm_runtime_put_autosuspend(core->dev);
 -			core->in_flight_job = NULL;
@@ -63,5 +65,5 @@ index 1a487fe3cfee..0255c5c19785 100644
  }
  
 -- 
-2.43.0
+2.53.0
 
