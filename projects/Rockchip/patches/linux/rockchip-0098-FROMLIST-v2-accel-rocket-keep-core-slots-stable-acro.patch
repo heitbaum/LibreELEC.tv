@@ -1,8 +1,8 @@
-From 1c65d7ea2d060542aabd54f6bdcdc5a2187513f4 Mon Sep 17 00:00:00 2001
+From 6d56bc2ba2bad2369f15b45fbe26d344709c216b Mon Sep 17 00:00:00 2001
 From: Igor Paunovic <royalnet026@gmail.com>
 Date: Tue, 22 Sep 2026 10:01:07 +0200
-Subject: [PATCH 098/280] FROMLIST(v2): accel/rocket: keep core slots stable
- across unbind and rebind
+Subject: [PATCH] FROMLIST(v2): accel/rocket: keep core slots stable across
+ unbind and rebind
 
 rocket_probe() inserts a new core at slot num_cores, and
 rocket_remove() only decrements that counter without clearing the
@@ -54,11 +54,16 @@ Fixes: ed98261b4168 ("accel/rocket: Add a new driver for Rockchip's NPU")
 Cc: stable@vger.kernel.org
 Assisted-by: LLM sparse checkpatch
 Signed-off-by: Igor Paunovic <royalnet026@gmail.com>
+[heitbaum: rebased onto 7.4: rocket_open() now creates a rocket_vm, the
+ probe error path keeps the devres_release_group() of 349a91af66d6, and
+ rocket_job_open() no longer frees a single-scheduler list itself, as
+ 9bca2b5f1a4f keeps the array in rocket_file_priv and rocket_job_close()
+ frees it]
 ---
  drivers/accel/rocket/rocket_device.h |  2 +
- drivers/accel/rocket/rocket_drv.c    | 55 +++++++++++++++++++++++-----
- drivers/accel/rocket/rocket_job.c    | 38 ++++++++++++++-----
- 3 files changed, 77 insertions(+), 18 deletions(-)
+ drivers/accel/rocket/rocket_drv.c    | 57 +++++++++++++++++++++++-----
+ drivers/accel/rocket/rocket_job.c    | 22 +++++++----
+ 3 files changed, 63 insertions(+), 18 deletions(-)
 
 diff --git a/drivers/accel/rocket/rocket_device.h b/drivers/accel/rocket/rocket_device.h
 index c62d56701069..abb88a254e56 100644
@@ -75,11 +80,11 @@ index c62d56701069..abb88a254e56 100644
  };
  
 diff --git a/drivers/accel/rocket/rocket_drv.c b/drivers/accel/rocket/rocket_drv.c
-index 4313d34dc238..0e092c9c3127 100644
+index e62a20edeca7..4459fb36a3dc 100644
 --- a/drivers/accel/rocket/rocket_drv.c
 +++ b/drivers/accel/rocket/rocket_drv.c
-@@ -68,11 +68,21 @@ rocket_iommu_domain_put(struct rocket_iommu_domain *domain)
- 	kref_put(&domain->kref, rocket_iommu_domain_destroy);
+@@ -77,11 +77,21 @@ rocket_vm_put(struct rocket_vm *vm)
+ 	kref_put(&vm->kref, rocket_vm_destroy);
  }
  
 +static struct rocket_core *rocket_first_live_core(struct rocket_device *rdev)
@@ -97,10 +102,10 @@ index 4313d34dc238..0e092c9c3127 100644
  	struct rocket_device *rdev = to_rocket_device(dev);
  	struct rocket_file_priv *rocket_priv;
 +	struct rocket_core *core;
- 	u64 start, end;
  	int ret;
  
-@@ -85,8 +95,18 @@ rocket_open(struct drm_device *dev, struct drm_file *file)
+ 	if (!try_module_get(THIS_MODULE))
+@@ -93,8 +103,18 @@ rocket_open(struct drm_device *dev, struct drm_file *file)
  		goto err_put_mod;
  	}
  
@@ -115,13 +120,13 @@ index 4313d34dc238..0e092c9c3127 100644
 +	}
 +
  	rocket_priv->rdev = rdev;
--	rocket_priv->domain = rocket_iommu_domain_create(rdev->cores[0].dev);
-+	rocket_priv->domain = rocket_iommu_domain_create(core->dev);
- 	if (IS_ERR(rocket_priv->domain)) {
- 		ret = PTR_ERR(rocket_priv->domain);
+-	rocket_priv->vm = rocket_vm_create(rdev->cores[0].dev);
++	rocket_priv->vm = rocket_vm_create(core->dev);
+ 	if (IS_ERR(rocket_priv->vm)) {
+ 		ret = PTR_ERR(rocket_priv->vm);
  		goto err_free;
-@@ -202,10 +222,21 @@ static int rocket_probe(struct platform_device *pdev)
- 		}
+@@ -197,10 +217,21 @@ static int rocket_probe(struct platform_device *pdev)
+ 		devres_close_group(&drm_dev->dev, rdev_group);
  	}
  
 -	unsigned int core = rdev->num_cores;
@@ -143,7 +148,7 @@ index 4313d34dc238..0e092c9c3127 100644
  	rdev->cores[core].rdev = rdev;
  	rdev->cores[core].dev = &pdev->dev;
  	rdev->cores[core].index = index;
-@@ -213,13 +244,18 @@ static int rocket_probe(struct platform_device *pdev)
+@@ -208,14 +239,19 @@ static int rocket_probe(struct platform_device *pdev)
  	rdev->num_cores++;
  
  	ret = rocket_core_init(&rdev->cores[core]);
@@ -155,6 +160,7 @@ index 4313d34dc238..0e092c9c3127 100644
 -		if (rdev->num_cores == 0) {
 -			rocket_device_fini(rdev);
 -			rdev = NULL;
+-			devres_release_group(&drm_dev->dev, rdev_group);
 -		}
 +	return 0;
 +
@@ -165,10 +171,11 @@ index 4313d34dc238..0e092c9c3127 100644
 +	if (rdev->num_cores == 0) {
 +		rocket_device_fini(rdev);
 +		rdev = NULL;
++		devres_release_group(&drm_dev->dev, rdev_group);
  	}
  
  	return ret;
-@@ -232,10 +268,11 @@ static void rocket_remove(struct platform_device *pdev)
+@@ -228,10 +264,11 @@ static void rocket_remove(struct platform_device *pdev)
  	struct device *dev = &pdev->dev;
  	int core = find_core_for_dev(dev);
  
@@ -182,10 +189,10 @@ index 4313d34dc238..0e092c9c3127 100644
  
  	if (rdev->num_cores == 0) {
 diff --git a/drivers/accel/rocket/rocket_job.c b/drivers/accel/rocket/rocket_job.c
-index 4bc4f9c8ee40..25ee4ab172a8 100644
+index 454d465a39e3..37eb880db4d0 100644
 --- a/drivers/accel/rocket/rocket_job.c
 +++ b/drivers/accel/rocket/rocket_job.c
-@@ -284,7 +284,7 @@ static struct rocket_core *sched_to_core(struct rocket_device *rdev,
+@@ -312,7 +312,7 @@ static struct rocket_core *sched_to_core(struct rocket_device *rdev,
  	unsigned int core;
  
  	for (core = 0; core < rdev->max_cores; core++) {
@@ -194,7 +201,7 @@ index 4bc4f9c8ee40..25ee4ab172a8 100644
  			return &rdev->cores[core];
  	}
  
-@@ -511,22 +511,42 @@ void rocket_job_fini(struct rocket_core *core)
+@@ -557,21 +557,27 @@ void rocket_job_fini(struct rocket_core *core)
  int rocket_job_open(struct rocket_file_priv *rocket_priv)
  {
  	struct rocket_device *rdev = rocket_priv->rdev;
@@ -205,20 +212,20 @@ index 4bc4f9c8ee40..25ee4ab172a8 100644
 +	unsigned int core, n = 0;
  	int ret;
  
++	scheds = kmalloc_objs(*scheds, rdev->max_cores);
+ 	if (!scheds)
+ 		return -ENOMEM;
+ 
 -	for (core = 0; core < rdev->num_cores; core++)
 -		scheds[core] = &rdev->cores[core].sched;
-+	scheds = kmalloc_objs(*scheds, rdev->max_cores);
-+	if (!scheds)
-+		return -ENOMEM;
-+
 +	/* Only the cores that are bound right now have a scheduler to offer. */
 +	for (core = 0; core < rdev->max_cores; core++)
 +		if (rdev->cores[core].dev)
 +			scheds[n++] = &rdev->cores[core].sched;
 +
 +	if (!n) {
-+		ret = -ENODEV;
-+		goto err_free;
++		kfree(scheds);
++		return -ENODEV;
 +	}
  
  	ret = drm_sched_entity_init(&rocket_priv->sched_entity,
@@ -226,25 +233,9 @@ index 4bc4f9c8ee40..25ee4ab172a8 100644
 -				    scheds,
 -				    rdev->num_cores, NULL);
 +				    scheds, n, NULL);
- 	if (WARN_ON(ret))
--		return ret;
-+		goto err_free;
-+
-+	/*
-+	 * drm_sched_entity_init() keeps the list only when it holds more
-+	 * than one scheduler, and rocket_job_close() frees what it kept.
-+	 */
-+	if (n < 2)
-+		kfree(scheds);
- 
- 	return 0;
-+
-+err_free:
-+	kfree(scheds);
-+	return ret;
- }
- 
- void rocket_job_close(struct rocket_file_priv *rocket_priv)
+ 	if (ret)
+ 		kfree(scheds);
+ 	else
 -- 
-2.43.0
+2.53.0
 
