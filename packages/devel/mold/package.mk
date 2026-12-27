@@ -11,10 +11,18 @@ PKG_DEPENDS_HOST="ccache:host mimalloc:host"
 PKG_LONGDESC="mold is a faster drop-in replacement for existing Unix linkers"
 PKG_TOOLCHAIN="manual"
 
+# the prebuilt mold:host published as mold-reusable, one for all targets
+if ! reusable_host_tool mold mimalloc &&
+   listcontains "${BUILD_REUSABLE}" "(all|mold:host)"; then
+  PKG_DEPENDS_HOST+=" patchelf:host"
+fi
+
 # gcc:host depends on mold:host when MOLD_SUPPORT=yes, and rust:host, cargo:host
 # and cargo-reusable:host depend on the toolchain. So only unpack a prebuilt
 # rust: the cargo-reusable archive when rust uses it, else the rust snapshots.
-if [ "$(get_pkg_variable rust PKG_REUSABLE)" = "yes" ]; then
+if [ "${PKG_REUSABLE}" = "yes" ]; then
+  PKG_DEPENDS_HOST="mold-reusable:host"
+elif [ "$(get_pkg_variable rust PKG_REUSABLE)" = "yes" ]; then
   # the reusable cargo links against libssl
   PKG_DEPENDS_HOST+=" openssl:host"
   PKG_DEPENDS_UNPACK="cargo-reusable"
@@ -54,6 +62,10 @@ make_host() {
     *) mold_feature="${TARGET_ARCH}" ;;
   esac
 
+  if listcontains "${BUILD_REUSABLE}" "(all|mold:host)"; then
+    mold_feature="arm32,arm64,riscv64,x86_64"
+  fi
+
   ${PKG_RUST_DIR}/bin/cargo rustc -v --release --locked \
                                   --package mold \
                                   --bin mold \
@@ -74,4 +86,23 @@ makeinstall_host() {
 
 post_makeinstall_host() {
   ln -sf ${TOOLCHAIN}/${TARGET_NAME}/bin/mold ${TARGET_PREFIX}ld.mold
+
+  if listcontains "${BUILD_REUSABLE}" "(all|mold:host)"; then
+    save_mold_reusable
+  fi
+}
+
+# pack mold:host as the mold-reusable archive, with the mimalloc it links.
+# target/bin stands in for ${TARGET_NAME}/bin, so that the rpath fits both.
+save_mold_reusable() {
+  local dir="${PKG_BUILD}/.reusable/mold-reusable-${PKG_REUSABLE_VERSION}"
+
+  rm -rf "${dir}"
+  mkdir -p "${dir}/target/bin"
+    cp -a ${TOOLCHAIN}/${TARGET_NAME}/bin/{mold,ld.mold} "${dir}/target/bin"
+  mkdir -p "${dir}/lib"
+    cp -a ${TOOLCHAIN}/lib/libmimalloc.so.* "${dir}/lib"
+
+  reusable_strip_host_debug "${dir}"
+  reusable_save "${dir}"
 }
