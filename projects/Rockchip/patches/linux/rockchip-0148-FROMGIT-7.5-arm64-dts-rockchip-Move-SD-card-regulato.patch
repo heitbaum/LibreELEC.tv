@@ -1,8 +1,8 @@
-From 2ea97dbd448e444a4e7a7509178656bce026db01 Mon Sep 17 00:00:00 2001
+From b831ed0a02cdea285346a9259a5e10dba511cce4 Mon Sep 17 00:00:00 2001
 From: Kel Modderman <kelvmod@gmail.com>
-Date: Sat, 26 Sep 2026 15:12:29 +1000
-Subject: [PATCH 148/280] FROMLIST(v1): arm64: dts: rockchip: Move SD card
- regulator to Orange Pi 5/5B
+Date: Sun, 18 Oct 2026 16:35:30 +1000
+Subject: [PATCH] FROMGIT(7.5): arm64: dts: rockchip: Move SD card regulator to
+ Orange Pi 5/5B
 
 vcc_3v3_sd_s0 switches SD card power via GPIO4_B5 on the Orange Pi 5 and
 5B, but the shared rk3588s-orangepi-5.dtsi is also included by the
@@ -15,7 +15,9 @@ rk3588s-orangepi-5-5b.dtsi, which only the 5 and 5B include.
 
 Fixes: f47af8ebbe53 ("arm64: dts: rockchip: Add Orange Pi 5 Pro board support")
 Signed-off-by: Kel Modderman <kelvmod@gmail.com>
-Link: https://lore.kernel.org/all/20261018-opi5pro-amp-v1-1-05c84e91bf6d@gmail.com/
+Link: https://patch.msgid.link/20261018-opi5pro-amp-v1-1-05c84e91bf6d@gmail.com
+Signed-off-by: Heiko Stuebner <heiko@sntech.de>
+(cherry picked from commit 7fad20ae8bf8e289cb6423d68ef4f0d67f4a33c5)
 ---
  .../boot/dts/rockchip/rk3588s-orangepi-5-5b.dtsi   | 14 ++++++++++++++
  .../boot/dts/rockchip/rk3588s-orangepi-5.dtsi      | 11 -----------
@@ -83,5 +85,5 @@ index fd0efa8d1bfb..615e914fdc5c 100644
  	status = "okay";
  };
 -- 
-2.43.0
+2.53.0
 

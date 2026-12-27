@@ -1,8 +1,8 @@
-From 2416abf36322bf399fe65a4a9884fe1885fd7e98 Mon Sep 17 00:00:00 2001
+From 9347e890f68c4a0973ddb4672de6f07df5bba7cf Mon Sep 17 00:00:00 2001
 From: Kel Modderman <kelvmod@gmail.com>
-Date: Sat, 26 Sep 2026 15:12:56 +1000
-Subject: [PATCH 149/280] FROMLIST(v1): arm64: dts: rockchip: Add headphone
- amplifier to Orange Pi 5 Pro
+Date: Sun, 18 Oct 2026 16:35:31 +1000
+Subject: [PATCH] FROMGIT(7.5): arm64: dts: rockchip: Add headphone amplifier
+ to Orange Pi 5 Pro
 
 The Orange Pi 5 Pro routes the ES8388 LOUT1/ROUT1 to the headphone jack
 through an amplifier enabled by GPIO4_B5. Without it the jack is silent
@@ -11,9 +11,10 @@ apart from faint leakage on signal peaks.
 Describe the amplifier as a simple-audio-amplifier aux device and route
 the headphone path through it.
 
-Fixes: f47af8ebbe53 ("arm64: dts: rockchip: Add Orange Pi 5 Pro board support")
 Signed-off-by: Kel Modderman <kelvmod@gmail.com>
-Link: https://lore.kernel.org/all/20261018-opi5pro-amp-v1-2-05c84e91bf6d@gmail.com/
+Link: https://patch.msgid.link/20261018-opi5pro-amp-v1-2-05c84e91bf6d@gmail.com
+Signed-off-by: Heiko Stuebner <heiko@sntech.de>
+(cherry picked from commit f21e9ddb7415eb60a404297e2a44fa23243fd2d4)
 ---
  .../dts/rockchip/rk3588s-orangepi-5-pro.dts   | 21 +++++++++++++++++--
  1 file changed, 19 insertions(+), 2 deletions(-)
@@ -70,5 +71,5 @@ index 783675337ab9..f5e43dfe1e44 100644
  		vcc5v0_otg_en: vcc5v0-otg-en {
  			rockchip,pins = <0 RK_PC4 RK_FUNC_GPIO &pcfg_pull_down>;
 -- 
-2.43.0
+2.53.0
 

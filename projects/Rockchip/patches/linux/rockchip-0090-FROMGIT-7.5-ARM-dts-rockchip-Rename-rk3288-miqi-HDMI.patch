@@ -1,8 +1,8 @@
-From 6f3387e144d78e60dde51424077e70295bbf258b Mon Sep 17 00:00:00 2001
+From a220ec7c26b1e58ab9f1d79bbab6e02c8c0f77a4 Mon Sep 17 00:00:00 2001
 From: Detlev Casanova <detlev.casanova@collabora.com>
 Date: Thu, 10 Sep 2026 09:34:44 -0400
-Subject: [PATCH 090/280] FROMLIST(v2): ARM: dts: rockchip: Rename rk3288-miqi
- HDMI audio card
+Subject: [PATCH] FROMGIT(7.5): ARM: dts: rockchip: Rename rk3288-miqi HDMI
+ audio card
 
 Rename the card from "HDMI" to "RK3288 HDMI" so it identifies the SoC
 in user-visible ALSA fields and no longer collides with the identical
@@ -10,6 +10,9 @@ in user-visible ALSA fields and no longer collides with the identical
 
 Fixes: 2a91dcd5be9d ("ARM: dts: rockchip: add HDMI audio to rk3288-miqi")
 Signed-off-by: Detlev Casanova <detlev.casanova@collabora.com>
+Link: https://patch.msgid.link/20260910-fix-rockchip-hdmi-audio-names-v2-2-1396a6168e20@collabora.com
+Signed-off-by: Heiko Stuebner <heiko@sntech.de>
+(cherry picked from commit facb798a0b9de8f37d82041e9742f46c1503e5b1)
 ---
  arch/arm/boot/dts/rockchip/rk3288-miqi.dts | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
@@ -28,5 +31,5 @@ index a5f5c6d38f80..090255244c86 100644
  
  		simple-audio-card,codec {
 -- 
-2.43.0
+2.53.0
 
