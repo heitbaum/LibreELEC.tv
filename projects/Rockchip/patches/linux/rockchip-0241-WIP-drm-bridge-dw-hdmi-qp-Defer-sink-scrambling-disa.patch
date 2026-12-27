@@ -29,7 +29,7 @@ Signed-off-by: Christian Hewitt <christianshewitt@gmail.com>
  1 file changed, 10 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/gpu/drm/bridge/synopsys/dw-hdmi-qp.c b/drivers/gpu/drm/bridge/synopsys/dw-hdmi-qp.c
-index bea897904625..24ab3deaf242 100644
+index 6b501a90c91b..237a769b617f 100644
 --- a/drivers/gpu/drm/bridge/synopsys/dw-hdmi-qp.c
 +++ b/drivers/gpu/drm/bridge/synopsys/dw-hdmi-qp.c
 @@ -555,6 +555,8 @@ static void dw_hdmi_qp_bridge_atomic_enable(struct drm_bridge *bridge,
@@ -39,9 +39,9 @@ index bea897904625..24ab3deaf242 100644
 +	drm_connector_hdmi_disable_scrambling(connector);
 +
  	if (connector->display_info.is_hdmi) {
- 		op_mode = 0;
- 		hdmi->tmds_char_rate = conn_state->hdmi.tmds_char_rate;
-@@ -593,6 +595,8 @@ static void dw_hdmi_qp_bridge_atomic_disable(struct drm_bridge *bridge,
+ 		crtc_state = drm_atomic_get_new_crtc_state(state, conn_state->crtc);
+ 		mode = &crtc_state->mode;
+@@ -594,6 +596,8 @@ static void dw_hdmi_qp_bridge_atomic_disable(struct drm_bridge *bridge,
  					     struct drm_atomic_commit *state)
  {
  	struct dw_hdmi_qp *hdmi = bridge->driver_private;
@@ -50,7 +50,7 @@ index bea897904625..24ab3deaf242 100644
  	struct drm_connector *connector;
  
  	scoped_guard(mutex, &hdmi->mutex) {
-@@ -605,7 +609,12 @@ static void dw_hdmi_qp_bridge_atomic_disable(struct drm_bridge *bridge,
+@@ -606,7 +610,12 @@ static void dw_hdmi_qp_bridge_atomic_disable(struct drm_bridge *bridge,
  	hdmi->tmds_char_rate = 0;
  
  	connector = drm_atomic_get_old_connector_for_encoder(state, bridge->encoder);

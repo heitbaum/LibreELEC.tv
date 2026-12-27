@@ -28,7 +28,7 @@ Signed-off-by: Christian Hewitt <christianshewitt@gmail.com>
  1 file changed, 62 insertions(+), 18 deletions(-)
 
 diff --git a/drivers/gpu/drm/bridge/synopsys/dw-hdmi-qp.c b/drivers/gpu/drm/bridge/synopsys/dw-hdmi-qp.c
-index cfe17f901ee2..eec1f8a364dc 100644
+index 9c8998a1f6f2..4474b1fe7f93 100644
 --- a/drivers/gpu/drm/bridge/synopsys/dw-hdmi-qp.c
 +++ b/drivers/gpu/drm/bridge/synopsys/dw-hdmi-qp.c
 @@ -87,6 +87,13 @@ struct dw_hdmi_qp {
@@ -123,9 +123,9 @@ index cfe17f901ee2..eec1f8a364dc 100644
  
  	if (hdmi->tmds_char_rate)
  		dw_hdmi_qp_audio_disable_regs(hdmi);
-@@ -575,11 +601,17 @@ static void dw_hdmi_qp_bridge_atomic_enable(struct drm_bridge *bridge,
+@@ -578,11 +604,17 @@ static void dw_hdmi_qp_bridge_atomic_enable(struct drm_bridge *bridge,
+ 		mode = &crtc_state->mode;
  
- 	if (connector->display_info.is_hdmi) {
  		op_mode = 0;
 -		hdmi->tmds_char_rate = conn_state->hdmi.tmds_char_rate;
  
@@ -145,7 +145,7 @@ index cfe17f901ee2..eec1f8a364dc 100644
  
  		ret = drm_connector_hdmi_enable_scrambling(connector, conn_state);
  		if (ret)
-@@ -597,6 +629,11 @@ static void dw_hdmi_qp_bridge_atomic_enable(struct drm_bridge *bridge,
+@@ -598,6 +630,11 @@ static void dw_hdmi_qp_bridge_atomic_enable(struct drm_bridge *bridge,
  	} else {
  		op_mode = OPMODE_DVI;
  		dev_dbg(hdmi->dev, "%s mode=DVI\n", __func__);
@@ -157,7 +157,7 @@ index cfe17f901ee2..eec1f8a364dc 100644
  	}
  
  	drm_connector_get(connector);
-@@ -626,13 +663,16 @@ static void dw_hdmi_qp_bridge_atomic_disable(struct drm_bridge *bridge,
+@@ -627,13 +664,16 @@ static void dw_hdmi_qp_bridge_atomic_disable(struct drm_bridge *bridge,
  		}
  	}
  
@@ -176,7 +176,7 @@ index cfe17f901ee2..eec1f8a364dc 100644
  	if (!crtc_state || !crtc_state->active)
  		drm_connector_hdmi_disable_scrambling(connector);
  
-@@ -1153,6 +1193,10 @@ struct dw_hdmi_qp *dw_hdmi_qp_bind(struct platform_device *pdev,
+@@ -1154,6 +1194,10 @@ struct dw_hdmi_qp *dw_hdmi_qp_bind(struct platform_device *pdev,
  	if (ret)
  		return ERR_PTR(ret);
  
