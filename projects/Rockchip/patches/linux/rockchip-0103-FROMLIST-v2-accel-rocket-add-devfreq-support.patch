@@ -1,7 +1,7 @@
-From b95ee8057dd017fc40ecc31ad87bc827132aab94 Mon Sep 17 00:00:00 2001
+From 7c900e5c5146148623b6fe5b3ea3182812939302 Mon Sep 17 00:00:00 2001
 From: Igor Paunovic <royalnet026@gmail.com>
 Date: Tue, 22 Sep 2026 10:01:12 +0200
-Subject: [PATCH 103/280] FROMLIST(v2): accel/rocket: add devfreq support
+Subject: [PATCH] FROMLIST(v2): accel/rocket: add devfreq support
 
 The NPU has run at whatever rate the devicetree pinned it to since the
 driver was merged, which on the RK3588 is 200 MHz. The hardware reaches
@@ -105,6 +105,9 @@ profiled against them.
 
 Assisted-by: LLM sparse checkpatch
 Signed-off-by: Igor Paunovic <royalnet026@gmail.com>
+[heitbaum: rebased onto 7.4: 6995680ff5bb moved the completion register
+ writes in rocket_job_handle_irq() under job_lock, so record the core idle
+ there, after INTERRUPT_CLEAR as before]
 ---
  drivers/accel/rocket/Kconfig          |   2 +
  drivers/accel/rocket/Makefile         |   1 +
@@ -144,7 +147,7 @@ index 3713dfe223d6..e0944b3e6812 100644
  	rocket_gem.o \
  	rocket_job.o
 diff --git a/drivers/accel/rocket/rocket_core.h b/drivers/accel/rocket/rocket_core.h
-index 46ed8352a79d..c9995bd9e055 100644
+index 0b7e82ae7ef2..ec07e4388c81 100644
 --- a/drivers/accel/rocket/rocket_core.h
 +++ b/drivers/accel/rocket/rocket_core.h
 @@ -7,6 +7,7 @@
@@ -155,7 +158,7 @@ index 46ed8352a79d..c9995bd9e055 100644
  #include <linux/mutex_types.h>
  #include <linux/reset.h>
  
-@@ -60,6 +61,16 @@ struct rocket_core {
+@@ -67,6 +68,16 @@ struct rocket_core {
  	struct drm_gpu_scheduler sched;
  	u64 fence_context;
  	u64 emit_seqno;
@@ -771,7 +774,7 @@ index ba7c977cd695..a91d5a9b09ed 100644
  
  struct rocket_device *rocket_device_init(struct platform_device *pdev,
 diff --git a/drivers/accel/rocket/rocket_drv.c b/drivers/accel/rocket/rocket_drv.c
-index d5f0aef49845..c1d6dd36c02a 100644
+index 3851549fabc9..e60fdf0ca3ae 100644
 --- a/drivers/accel/rocket/rocket_drv.c
 +++ b/drivers/accel/rocket/rocket_drv.c
 @@ -14,6 +14,7 @@
@@ -782,7 +785,7 @@ index d5f0aef49845..c1d6dd36c02a 100644
  #include "rocket_drv.h"
  #include "rocket_gem.h"
  #include "rocket_job.h"
-@@ -247,6 +248,20 @@ static int rocket_probe(struct platform_device *pdev)
+@@ -242,6 +243,20 @@ static int rocket_probe(struct platform_device *pdev)
  	if (ret)
  		goto err_core;
  
@@ -803,7 +806,7 @@ index d5f0aef49845..c1d6dd36c02a 100644
  	return 0;
  
  err_core:
-@@ -271,6 +286,9 @@ static void rocket_remove(struct platform_device *pdev)
+@@ -267,6 +282,9 @@ static void rocket_remove(struct platform_device *pdev)
  	if (WARN_ON(core < 0))
  		return;
  
@@ -813,7 +816,7 @@ index d5f0aef49845..c1d6dd36c02a 100644
  	rocket_core_fini(&rdev->cores[core]);
  	rdev->cores[core].dev = NULL;
  	rdev->num_cores--;
-@@ -317,7 +335,18 @@ static void rocket_npu_restore_boot_rate(struct rocket_core *core)
+@@ -314,7 +332,18 @@ static void rocket_npu_restore_boot_rate(struct rocket_core *core)
  	if (!rdev->npu_boot_rate)
  		return;
  
@@ -833,7 +836,7 @@ index d5f0aef49845..c1d6dd36c02a 100644
  	if (err)
  		dev_warn(core->dev,
  			 "failed to restore the NPU boot rate of %lu Hz: %d\n",
-@@ -363,14 +392,38 @@ static int rocket_device_runtime_suspend(struct device *dev)
+@@ -360,14 +389,38 @@ static int rocket_device_runtime_suspend(struct device *dev)
  	return 0;
  }
  
@@ -873,7 +876,7 @@ index d5f0aef49845..c1d6dd36c02a 100644
   */
  static void rocket_shutdown(struct platform_device *pdev)
  {
-@@ -380,6 +433,8 @@ static void rocket_shutdown(struct platform_device *pdev)
+@@ -377,6 +430,8 @@ static void rocket_shutdown(struct platform_device *pdev)
  	if (!rdev)
  		return;
  
@@ -883,10 +886,10 @@ index d5f0aef49845..c1d6dd36c02a 100644
  	if (core >= 0)
  		rocket_npu_restore_boot_rate(&rdev->cores[core]);
 diff --git a/drivers/accel/rocket/rocket_job.c b/drivers/accel/rocket/rocket_job.c
-index 25ee4ab172a8..7846b627b00f 100644
+index 37eb880db4d0..4f399b5d1946 100644
 --- a/drivers/accel/rocket/rocket_job.c
 +++ b/drivers/accel/rocket/rocket_job.c
-@@ -15,6 +15,7 @@
+@@ -16,6 +16,7 @@
  
  #include "rocket_core.h"
  #include "rocket_device.h"
@@ -894,7 +897,7 @@ index 25ee4ab172a8..7846b627b00f 100644
  #include "rocket_drv.h"
  #include "rocket_job.h"
  #include "rocket_registers.h"
-@@ -149,6 +150,8 @@ static void rocket_job_hw_submit(struct rocket_core *core, struct rocket_job *jo
+@@ -173,6 +174,8 @@ static void rocket_job_hw_submit(struct rocket_core *core, struct rocket_job *jo
  
  	rocket_pc_writel(core, TASK_DMA_BASE_ADDR, PC_TASK_DMA_BASE_ADDR_DMA_BASE_ADDR(0x0));
  
@@ -903,18 +906,18 @@ index 25ee4ab172a8..7846b627b00f 100644
  	rocket_pc_writel(core, OPERATION_ENABLE, PC_OPERATION_ENABLE_OP_EN(1));
  
  	dev_dbg(core->dev, "Submitted regcmd at 0x%llx to core %d", task->regcmd, core->index);
-@@ -348,6 +351,8 @@ static void rocket_job_handle_irq(struct rocket_core *core)
- 	rocket_pc_writel(core, OPERATION_ENABLE, 0x0);
- 	rocket_pc_writel(core, INTERRUPT_CLEAR, 0x1ffff);
+@@ -382,6 +385,8 @@ static void rocket_job_handle_irq(struct rocket_core *core)
+ 		rocket_pc_writel(core, OPERATION_ENABLE, 0x0);
+ 		rocket_pc_writel(core, INTERRUPT_CLEAR, 0x1ffff);
  
-+	rocket_devfreq_record_idle(core);
++		rocket_devfreq_record_idle(core);
 +
- 	scoped_guard(mutex, &core->job_lock)
  		if (core->in_flight_job) {
  			if (core->in_flight_job->next_task_idx < core->in_flight_job->task_count) {
-@@ -379,6 +384,8 @@ rocket_reset(struct rocket_core *core, struct drm_sched_job *bad)
- 		if (core->in_flight_job)
- 			pm_runtime_put_noidle(core->dev);
+ 				rocket_job_hw_submit(core, core->in_flight_job);
+@@ -424,6 +429,8 @@ rocket_reset(struct rocket_core *core, struct drm_sched_job *bad)
+ 	scoped_guard(mutex, &core->job_lock) {
+ 		put_job_ref = core->in_flight_job;
  
 +		rocket_devfreq_record_idle(core);
 +
@@ -922,5 +925,5 @@ index 25ee4ab172a8..7846b627b00f 100644
  
  		core->in_flight_job = NULL;
 -- 
-2.43.0
+2.53.0
 
