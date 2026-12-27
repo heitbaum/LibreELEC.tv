@@ -1,4 +1,4 @@
-From d8518df660ed2b941257c48f0d2ddbae713568a4 Mon Sep 17 00:00:00 2001
+From baad7a587768d6f6cd6bf5f2e029c8fc6718eb4c Mon Sep 17 00:00:00 2001
 From: Cristian Ciocaltea <cristian.ciocaltea@collabora.com>
 Date: Thu, 5 Nov 2026 03:00:45 +0200
 Subject: [PATCH] FROMGIT(7.5): drm/bridge: dw-hdmi-qp: Log resolution and

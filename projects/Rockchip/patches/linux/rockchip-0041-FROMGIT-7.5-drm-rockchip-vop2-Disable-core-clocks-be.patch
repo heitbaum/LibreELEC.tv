@@ -1,0 +1,47 @@
+From 938a6faa73d6d067bf1ad963ff2258f607481e43 Mon Sep 17 00:00:00 2001
+From: Cristian Ciocaltea <cristian.ciocaltea@collabora.com>
+Date: Thu, 5 Nov 2026 03:00:37 +0200
+Subject: [PATCH] FROMGIT(7.5): drm/rockchip: vop2: Disable core clocks before
+ dropping runtime PM reference
+
+vop2_enable() acquires the runtime PM reference before enabling the core
+clocks, and its error path releases them in the reverse order.  However,
+vop2_disable() drops the runtime PM reference first, potentially
+powering off the VOP power domain while the core clocks are still
+running.
+
+Make the teardown mirror the bring-up sequence by disabling the core
+clocks before calling pm_runtime_put_sync().
+
+Reported-by: Sashiko <sashiko-bot@kernel.org>
+Closes: https://lore.kernel.org/all/sashiko-outbox-170627@kernel.org/
+Signed-off-by: Cristian Ciocaltea <cristian.ciocaltea@collabora.com>
+Reviewed-by: Daniel Stone <daniels@collabora.com>
+Signed-off-by: Heiko Stuebner <heiko@sntech.de>
+Link: https://patch.msgid.link/20261105-dw-hdmi-qp-yuv-v6-3-1bb63ef5766e@collabora.com
+(cherry picked from commit ceb90f6ef6d5039189d4be7872eae33a8c635a0a)
+---
+ drivers/gpu/drm/rockchip/rockchip_drm_vop2.c | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c b/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
+index e0caea93a896..bc14ca9d598d 100644
+--- a/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
++++ b/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
+@@ -955,11 +955,11 @@ static void vop2_disable(struct vop2 *vop2)
+ {
+ 	rockchip_drm_dma_detach_device(vop2->drm, vop2->dev);
+ 
+-	pm_runtime_put_sync(vop2->dev);
+-
+ 	regcache_drop_region(vop2->map, 0, vop2_regmap_config.max_register);
+ 
+ 	vop2_core_clks_disable_unprepare(vop2);
++
++	pm_runtime_put_sync(vop2->dev);
+ }
+ 
+ static bool vop2_vp_dsp_lut_is_enabled(struct vop2_video_port *vp)
+-- 
+2.53.0
+

@@ -1,8 +1,8 @@
-From 88bbc8bb32441719b0742f2c737e61f979149afa Mon Sep 17 00:00:00 2001
+From 5019ad27b762b8237623c62d3bcfd0e1677d2800 Mon Sep 17 00:00:00 2001
 From: Cristian Ciocaltea <cristian.ciocaltea@collabora.com>
-Date: Thu, 3 Sep 2026 01:54:08 +0300
-Subject: [PATCH 039/280] FROMLIST(v4): dt-bindings: display: vop2: Add missing
- reset properties
+Date: Thu, 5 Nov 2026 03:00:35 +0200
+Subject: [PATCH] FROMGIT(7.5): dt-bindings: display: vop2: Add missing reset
+ properties
 
 Document the VOP2 resets corresponding to the AXI, AHB and DCLK_VP0..2
 clocks, which are common to all supported SoCs, plus DCLK_VP3 which is
@@ -13,6 +13,9 @@ to keep the properties in alphabetical order.
 
 Reviewed-by: Krzysztof Kozlowski <krzysztof.kozlowski@oss.qualcomm.com>
 Signed-off-by: Cristian Ciocaltea <cristian.ciocaltea@collabora.com>
+Signed-off-by: Heiko Stuebner <heiko@sntech.de>
+Link: https://patch.msgid.link/20261105-dw-hdmi-qp-yuv-v6-1-1bb63ef5766e@collabora.com
+(cherry picked from commit be1734125b3e1c598c6ce35b4731d80e7acb7329)
 ---
  .../display/rockchip/rockchip-vop2.yaml       | 44 ++++++++++++++++++-
  1 file changed, 43 insertions(+), 1 deletion(-)
@@ -103,5 +106,5 @@ index 93da1fb9adc4..f993cef0323b 100644
                      #address-cells = <1>;
                      #size-cells = <0>;
 -- 
-2.43.0
+2.53.0
 

@@ -1,32 +1,38 @@
-From 50a0d14b19ec520b413921a33d6c045dd9e142ae Mon Sep 17 00:00:00 2001
+From 2044647e8f5bb21a6341c02f3bd5f23c7597804b Mon Sep 17 00:00:00 2001
 From: Cristian Ciocaltea <cristian.ciocaltea@collabora.com>
-Date: Thu, 3 Sep 2026 01:54:14 +0300
-Subject: [PATCH 045/280] FROMLIST(v4): drm/rockchip: vop2: Reset AXI and DCLK
- to improve robustness
+Date: Thu, 5 Nov 2026 03:00:41 +0200
+Subject: [PATCH] FROMGIT(7.5): drm/rockchip: vop2: Reset AXI and DCLK to
+ improve robustness
 
-Assert the AXI reset in the CRTC disable path, and the VP DCLK reset in
-the enable path.
+Assert the AXI reset in the bind and CRTC disable paths, and the VP DCLK
+reset in the enable path.
 
 These resets are intended to leave the hardware in a clean state for the
 next use, helping recover from exceptions such as IOMMU page faults, as
 well as to prevent random display output glitches, such as a blank
 image, observed when switching modes that also change the color format,
-e.g. from RGB to YUV420 and vice versa.
+e.g. from RGB to YUV420 and vice versa.  Moreover, this is also expected
+to fix the DSI panel support on RK3588 EVB1.
 
 For now this seems to affect only the RK3588, hence the resets are
 optional and will be provided in the device tree for this SoC only.
 
 Co-developed-by: Andy Yan <andy.yan@rock-chips.com>
 Signed-off-by: Andy Yan <andy.yan@rock-chips.com>
+Co-developed-by: Sebastian Reichel <sebastian.reichel@collabora.com>
+Signed-off-by: Sebastian Reichel <sebastian.reichel@collabora.com>
 Tested-by: Igor Paunovic <royalnet026@gmail.com>
 Signed-off-by: Cristian Ciocaltea <cristian.ciocaltea@collabora.com>
+Signed-off-by: Heiko Stuebner <heiko@sntech.de>
+Link: https://patch.msgid.link/20261105-dw-hdmi-qp-yuv-v6-7-1bb63ef5766e@collabora.com
+(cherry picked from commit 67a391e50271e4e6cee833d31a7846de6a5717ab)
 ---
- drivers/gpu/drm/rockchip/rockchip_drm_vop2.c | 36 ++++++++++++++++++++
+ drivers/gpu/drm/rockchip/rockchip_drm_vop2.c | 38 ++++++++++++++++++++
  drivers/gpu/drm/rockchip/rockchip_drm_vop2.h |  4 +++
- 2 files changed, 40 insertions(+)
+ 2 files changed, 42 insertions(+)
 
 diff --git a/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c b/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
-index 2cd04bedaa2c..8f0f4aa05fac 100644
+index 1f73e396a9f7..fdcd268b82b0 100644
 --- a/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
 +++ b/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
 @@ -17,6 +17,7 @@
@@ -72,7 +78,7 @@ index 2cd04bedaa2c..8f0f4aa05fac 100644
 +
  	rockchip_drm_dma_detach_device(vop2->drm, vop2->dev);
  
- 	pm_runtime_put_sync(vop2->dev);
+ 	regcache_drop_region(vop2->map, 0, vop2_regmap_config.max_register);
 @@ -1981,6 +2004,8 @@ static void vop2_crtc_atomic_enable(struct drm_crtc *crtc,
  
  	vop2_crtc_atomic_try_set_gamma(vop2, vp, crtc, crtc_state);
@@ -95,7 +101,7 @@ index 2cd04bedaa2c..8f0f4aa05fac 100644
  		np = of_graph_get_remote_node(dev->of_node, i, -1);
  		if (!np) {
  			drm_dbg(vop2->drm, "%s: No remote for vp%d\n", __func__, i);
-@@ -2955,6 +2986,11 @@ static int vop2_bind(struct device *dev, struct device *master, void *data)
+@@ -2955,6 +2986,13 @@ static int vop2_bind(struct device *dev, struct device *master, void *data)
  		return dev_err_probe(drm->dev, PTR_ERR(vop2->pll_hdmiphy1),
  				     "failed to get pll_hdmiphy1\n");
  
@@ -103,6 +109,8 @@ index 2cd04bedaa2c..8f0f4aa05fac 100644
 +	if (IS_ERR(vop2->axi_rst))
 +		return dev_err_probe(drm->dev, PTR_ERR(vop2->axi_rst),
 +				     "failed to get axi reset\n");
++
++	vop2_reset_assert_deassert(vop2, vop2->axi_rst);
 +
  	vop2->irq = platform_get_irq(pdev, 0);
  	if (vop2->irq < 0)
@@ -137,5 +145,5 @@ index b209b2d5b96d..1c2d7d97a6c2 100644
  	/* optional internal rgb encoder */
  	struct rockchip_rgb *rgb;
 -- 
-2.43.0
+2.53.0
 

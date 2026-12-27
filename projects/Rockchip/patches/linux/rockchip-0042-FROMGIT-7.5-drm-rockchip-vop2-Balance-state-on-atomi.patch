@@ -1,7 +1,7 @@
-From a465218a72eedfcaf05cf36965372ac0eec8dbdb Mon Sep 17 00:00:00 2001
+From 1fb4ea5b5fcf5b7936fc416090f187fb0dd529d1 Mon Sep 17 00:00:00 2001
 From: Cristian Ciocaltea <cristian.ciocaltea@collabora.com>
-Date: Thu, 3 Sep 2026 01:54:10 +0300
-Subject: [PATCH 041/280] FROMLIST(v4): drm/rockchip: vop2: Balance state on
+Date: Thu, 5 Nov 2026 03:00:38 +0200
+Subject: [PATCH] FROMGIT(7.5): drm/rockchip: vop2: Balance state on
  atomic_enable() error paths
 
 vop2_crtc_atomic_enable() prepares vp->dclk and, for the first CRTC,
@@ -36,13 +36,17 @@ Closes: https://lore.kernel.org/all/20260623202043.8BFE21F000E9@smtp.kernel.org/
 Link: https://lore.kernel.org/all/20260623202043.8BFE21F000E9@smtp.kernel.org/
 Tested-by: Igor Paunovic <royalnet026@gmail.com>
 Signed-off-by: Cristian Ciocaltea <cristian.ciocaltea@collabora.com>
+Acked-by: Daniel Stone <daniels@collabora.com>
+Signed-off-by: Heiko Stuebner <heiko@sntech.de>
+Link: https://patch.msgid.link/20261105-dw-hdmi-qp-yuv-v6-4-1bb63ef5766e@collabora.com
+(cherry picked from commit b0e41d0609ce58e69ac43a2406bd3d6945454a8a)
 ---
  drivers/gpu/drm/rockchip/rockchip_drm_vop2.c | 68 +++++++++++++++-----
  drivers/gpu/drm/rockchip/rockchip_drm_vop2.h |  6 ++
  2 files changed, 59 insertions(+), 15 deletions(-)
 
 diff --git a/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c b/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
-index e11dc8c7f78b..271c3cba6fb4 100644
+index bc14ca9d598d..8d5613531acb 100644
 --- a/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
 +++ b/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
 @@ -1033,6 +1033,9 @@ static void vop2_crtc_atomic_disable(struct drm_crtc *crtc,
@@ -213,5 +217,5 @@ index ffcb39c130aa..b209b2d5b96d 100644
  	 * @win_mask: Bitmask of windows attached to the video port;
  	 */
 -- 
-2.43.0
+2.53.0
 

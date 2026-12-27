@@ -1,8 +1,8 @@
-From fb8d23dcfbca108d69e2c333bdc8723222555f32 Mon Sep 17 00:00:00 2001
+From a7bdcee982803763d68d87fedd8fd4333a119da3 Mon Sep 17 00:00:00 2001
 From: Cristian Ciocaltea <cristian.ciocaltea@collabora.com>
-Date: Thu, 3 Sep 2026 01:54:16 +0300
-Subject: [PATCH 047/280] FROMLIST(v4): drm/rockchip: vop2: Consolidate HDMI
- PHY PLL clock parent switch
+Date: Thu, 5 Nov 2026 03:00:42 +0200
+Subject: [PATCH] FROMGIT(7.5): drm/rockchip: vop2: Consolidate HDMI PHY PLL
+ clock parent switch
 
 The DCLK parent switch logic for HDMI0 and HDMI1 PHY PLLs was
 duplicated, with each endpoint repeating the same clk_get_parent(),
@@ -12,19 +12,27 @@ Refactor this by first selecting the appropriate PHY PLL clock handle
 based on the active HDMI endpoint, then performing the parent switch in
 a single shared code path.
 
+While at it, retrieve the original DCLK parent at init time, along with
+the rest of the clocks, instead of lazily on the first switch to a PHY
+PLL.
+
 Tested-by: Igor Paunovic <royalnet026@gmail.com>
+Reviewed-by: Daniel Stone <daniels@collabora.com>
 Signed-off-by: Cristian Ciocaltea <cristian.ciocaltea@collabora.com>
+Signed-off-by: Heiko Stuebner <heiko@sntech.de>
+Link: https://patch.msgid.link/20261105-dw-hdmi-qp-yuv-v6-8-1bb63ef5766e@collabora.com
+(cherry picked from commit 99bd1f8ae90101f25c65f544a3dfed2ad01824d3)
 ---
- drivers/gpu/drm/rockchip/rockchip_drm_vop2.c | 36 ++++++++------------
- 1 file changed, 14 insertions(+), 22 deletions(-)
+ drivers/gpu/drm/rockchip/rockchip_drm_vop2.c | 35 ++++++++------------
+ 1 file changed, 13 insertions(+), 22 deletions(-)
 
 diff --git a/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c b/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
-index aa81b3b01fbd..65902db7f7c0 100644
+index fdcd268b82b0..074da7c16364 100644
 --- a/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
 +++ b/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
-@@ -1964,42 +1964,34 @@ static void vop2_crtc_atomic_enable(struct drm_crtc *crtc,
- 		unsigned int bpc = vcstate->output_mode == ROCKCHIP_OUT_MODE_YUV422 ?
- 					8 : (vcstate->output_bpc ?: 8);
+@@ -1956,42 +1956,31 @@ static void vop2_crtc_atomic_enable(struct drm_crtc *crtc,
+ 	if (vop2->pll_hdmiphy0 || vop2->pll_hdmiphy1) {
+ 		unsigned int bpc = vcstate->output_bpc ?: 8;
  		unsigned long max_dclk = DIV_ROUND_CLOSEST_ULL(VOP2_MAX_DCLK_RATE * 8, bpc);
 +		struct clk *pll_hdmiphy = NULL;
  
@@ -67,9 +75,6 @@ index aa81b3b01fbd..65902db7f7c0 100644
  		}
 +
 +		if (pll_hdmiphy) {
-+			if (!vp->dclk_src)
-+				vp->dclk_src = clk_get_parent(vp->dclk);
-+
 +			ret = clk_set_parent(vp->dclk, pll_hdmiphy);
 +			if (ret < 0)
 +				drm_warn(vop2->drm,
@@ -79,6 +84,15 @@ index aa81b3b01fbd..65902db7f7c0 100644
  	}
  
  	clk_set_rate(vp->dclk, clock);
+@@ -2621,6 +2610,8 @@ static int vop2_create_crtcs(struct vop2 *vop2)
+ 			return dev_err_probe(drm->dev, PTR_ERR(vp->dclk),
+ 					     "failed to get %s\n", dclk_name);
+ 
++		vp->dclk_src = clk_get_parent(vp->dclk);
++
+ 		vp->dclk_rst = devm_reset_control_get_optional_exclusive(vop2->dev,
+ 									 dclk_name);
+ 		if (IS_ERR(vp->dclk_rst))
 -- 
-2.43.0
+2.53.0
 

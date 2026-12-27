@@ -1,8 +1,8 @@
-From f2c89515e24944da8041ed29c6c5a3916577b91c Mon Sep 17 00:00:00 2001
+From b274af35e224aaf0a48e60027a1eac7e798fc245 Mon Sep 17 00:00:00 2001
 From: Cristian Ciocaltea <cristian.ciocaltea@collabora.com>
-Date: Thu, 3 Sep 2026 01:54:12 +0300
-Subject: [PATCH 043/280] FROMLIST(v5): drm/rockchip: vop2: Avoid division by
- zero when computing max_dclk
+Date: Thu, 5 Nov 2026 03:00:39 +0200
+Subject: [PATCH] FROMGIT(7.5): drm/rockchip: vop2: Avoid division by zero when
+ computing max_dclk
 
 The DCLK reparenting logic in vop2_crtc_atomic_enable() is gated only on
 the presence of an HDMI PHY PLL on the SoC.
@@ -25,13 +25,17 @@ Reported-by: Sashiko <sashiko-bot@kernel.org>
 Closes: https://lore.kernel.org/all/20260623203310.9F8C81F000E9@smtp.kernel.org/
 Link: https://lore.kernel.org/all/20260623203310.9F8C81F000E9@smtp.kernel.org/
 Tested-by: Igor Paunovic <royalnet026@gmail.com>
+Reviewed-by: Daniel Stone <daniels@collabora.com>
 Signed-off-by: Cristian Ciocaltea <cristian.ciocaltea@collabora.com>
+Signed-off-by: Heiko Stuebner <heiko@sntech.de>
+Link: https://patch.msgid.link/20261105-dw-hdmi-qp-yuv-v6-5-1bb63ef5766e@collabora.com
+(cherry picked from commit d0b0039a9a579dc4504a9af68e197c47187770dc)
 ---
  drivers/gpu/drm/rockchip/rockchip_drm_vop2.c | 5 +++--
  1 file changed, 3 insertions(+), 2 deletions(-)
 
 diff --git a/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c b/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
-index 4bb1985b8726..e9f5d015b645 100644
+index db61f55a955c..2409716fc2c7 100644
 --- a/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
 +++ b/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
 @@ -1931,8 +1931,9 @@ static void vop2_crtc_atomic_enable(struct drm_crtc *crtc,
@@ -47,5 +51,5 @@ index 4bb1985b8726..e9f5d015b645 100644
  			drm_for_each_encoder_mask(encoder, crtc->dev, crtc_state->encoder_mask) {
  				struct rockchip_encoder *rkencoder = to_rockchip_encoder(encoder);
 -- 
-2.43.0
+2.53.0
 
