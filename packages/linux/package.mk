@@ -29,13 +29,13 @@ case "${LINUX}" in
     PKG_SOURCE_NAME="linux-${LINUX}-${PKG_VERSION}.tar.gz"
     PKG_PATCH_DIRS="raspberrypi"
     ;;
-  rockchip)
-    PKG_VERSION="c03c1a14507dfaf8b856c2608f9ac216021fc222" # 7.3.0
-    PKG_SHA256="d54e5762a26ba3d9b4393bc80f40221e9d5b1941eb4f12994ce8934008002667"
-    PKG_URL="https://github.com/chewitt/linux/archive/${PKG_VERSION}.tar.gz"
-    PKG_SOURCE_NAME="linux-${LINUX}-${PKG_VERSION}.tar.gz"
-    PKG_PATCH_DIRS="default"
-    ;;
+  #rockchip)
+  #  PKG_VERSION="c03c1a14507dfaf8b856c2608f9ac216021fc222" # 7.3.0
+  #  PKG_SHA256="d54e5762a26ba3d9b4393bc80f40221e9d5b1941eb4f12994ce8934008002667"
+  #  PKG_URL="https://github.com/chewitt/linux/archive/${PKG_VERSION}.tar.gz"
+  #  PKG_SOURCE_NAME="linux-${LINUX}-${PKG_VERSION}.tar.gz"
+  #  PKG_PATCH_DIRS="default"
+  #  ;;
   *)
     PKG_VERSION="7.4"
     PKG_SHA256="59e4a4492710120c2bbbb4308a230137d40e5c3addfda656ef443153f02c5db6"
