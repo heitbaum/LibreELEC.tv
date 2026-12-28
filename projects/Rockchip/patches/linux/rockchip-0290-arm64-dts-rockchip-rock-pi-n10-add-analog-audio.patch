@@ -1,7 +1,8 @@
-From 11b8edf8d7c8b38627a43b6b4789c2cdcb44012e Mon Sep 17 00:00:00 2001
+From 7a50a1c87b1b77cec0658d4958f47048a27b369f Mon Sep 17 00:00:00 2001
 From: Rudi Heitbaum <rudi@heitbaum.com>
 Date: Mon, 24 Aug 2026 16:20:51 +1000
-Subject: [PATCH] arm64: dts: rockchip: rk3399pro-rock-pi-n10: add analog audio
+Subject: [PATCH 3/3] arm64: dts: rockchip: rk3399pro-rock-pi-n10: add analog
+ audio
 
 The Dalang carrier has an es8316 codec on i2c4 driven from i2s0, with the
 headphone jack at J11, but neither was described so the board had no
@@ -12,15 +13,17 @@ needs SCLK_I2S_8CH_OUT and the i2s0_2ch_bus pinctrl, neither of which
 exists on the rk3288 rock-pi-n8 that shares the carrier.
 
 Values read from the vendor 4.4 device tree.
+
+Signed-off-by: Rudi Heitbaum <rudi@heitbaum.com>
 ---
  .../dts/rockchip/rk3399pro-rock-pi-n10.dts    | 42 +++++++++++++++++++
  1 file changed, 42 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/rockchip/rk3399pro-rock-pi-n10.dts b/arch/arm64/boot/dts/rockchip/rk3399pro-rock-pi-n10.dts
-index e71b94c..4ab52a5 100644
+index d3c628218ce3..9a36628a86b1 100644
 --- a/arch/arm64/boot/dts/rockchip/rk3399pro-rock-pi-n10.dts
 +++ b/arch/arm64/boot/dts/rockchip/rk3399pro-rock-pi-n10.dts
-@@ -18,9 +18,51 @@
+@@ -18,4 +18,46 @@ / {
  	chosen {
  		stdout-path = "serial2:1500000n8";
  	};
@@ -30,12 +33,7 @@ index e71b94c..4ab52a5 100644
 +		label = "Analog";
 +		dais = <&i2s0_p0>;
 +	};
- };
- 
- &bluetooth {
- 	compatible = "brcm,bcm4329-bt";
- 	status = "okay";
- };
++};
 +
 +&i2c4 {
 +	i2c-scl-rising-time-ns = <300>;
@@ -71,4 +69,7 @@ index e71b94c..4ab52a5 100644
 +			remote-endpoint = <&es8316_p0_0>;
 +		};
 +	};
-+};
+ };
+-- 
+2.53.0
+

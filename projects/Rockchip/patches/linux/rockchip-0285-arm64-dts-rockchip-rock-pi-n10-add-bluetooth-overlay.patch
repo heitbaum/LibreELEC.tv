@@ -1,0 +1,108 @@
+From 762ec26aba4417b80af2118321cf8b9ced128b99 Mon Sep 17 00:00:00 2001
+From: Rudi Heitbaum <rudi@heitbaum.com>
+Date: Mon, 28 Dec 2026 04:32:27 +0000
+Subject: [PATCH 1/3] arm64: dts: rockchip: add an overlay for the ROCK Pi N10
+ bluetooth
+
+The M.2 E-key socket on the Dalang carrier takes an optional wireless
+module. With the Radxa A3 (AMPAK AP6398S, BCM4359C0) fitted, the wifi side
+on sdio0 enumerates by itself, but the bluetooth side on uart0 is a serdev
+device and has to be described.
+
+The module is an option, so describe it in an overlay: the uart0 RTS pin
+the socket routes to E-key pin 38, the RTC clkout that feeds the module's
+32.768 kHz LPO on pin 52, and the control lines, which reach the socket
+through the som:
+
+  BT_REG_ON  gpio2 RK_PD4  shutdown-gpios
+  BT_WAKE    gpio2 RK_PD2  device-wakeup-gpios
+  BT_HOST    gpio0 RK_PA5  host-wakeup interrupt
+
+Values read from the vendor device tree's bluetooth-platdata node.
+hci_bcm has no bcm4359 compatible, so use the generic brcm,bcm4329-bt.
+
+Signed-off-by: Rudi Heitbaum <rudi@heitbaum.com>
+---
+ arch/arm64/boot/dts/rockchip/Makefile         |  5 ++
+ .../rk3399pro-rock-pi-n10-ap6398s.dtso        | 46 +++++++++++++++++++
+ 2 files changed, 51 insertions(+)
+ create mode 100644 arch/arm64/boot/dts/rockchip/rk3399pro-rock-pi-n10-ap6398s.dtso
+
+diff --git a/arch/arm64/boot/dts/rockchip/Makefile b/arch/arm64/boot/dts/rockchip/Makefile
+index 442d322a20cf..cdcf615b4582 100644
+--- a/arch/arm64/boot/dts/rockchip/Makefile
++++ b/arch/arm64/boot/dts/rockchip/Makefile
+@@ -92,6 +92,7 @@ dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3399-rockpro64-screen.dtbo
+ dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3399-sapphire.dtb
+ dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3399-sapphire-excavator.dtb
+ dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3399-vicharak-vaaman.dtb
++dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3399pro-rock-pi-n10-ap6398s.dtbo
+ dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3399pro-rock-pi-n10.dtb
+ dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3528-armsom-sige1.dtb
+ dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3528-hinlink-h28k.dtb
+@@ -295,6 +296,10 @@ dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3399-rockpro64-v2-screen.dtb
+ rk3399-rockpro64-v2-screen-dtbs := rk3399-rockpro64-v2.dtb \
+ 	rk3399-rockpro64-screen.dtbo
+ 
++dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3399pro-rock-pi-n10-ap6398s.dtb
++rk3399pro-rock-pi-n10-ap6398s-dtbs := rk3399pro-rock-pi-n10.dtb \
++	rk3399pro-rock-pi-n10-ap6398s.dtbo
++
+ dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3566-qnap-ts133-pcb-13.dtb
+ rk3566-qnap-ts133-pcb-13-dtbs := rk3566-qnap-ts133.dtb \
+ 	rk3566-qnap-ts133-pcb-13.dtbo
+diff --git a/arch/arm64/boot/dts/rockchip/rk3399pro-rock-pi-n10-ap6398s.dtso b/arch/arm64/boot/dts/rockchip/rk3399pro-rock-pi-n10-ap6398s.dtso
+new file mode 100644
+index 000000000000..8da2fe1af3ed
+--- /dev/null
++++ b/arch/arm64/boot/dts/rockchip/rk3399pro-rock-pi-n10-ap6398s.dtso
+@@ -0,0 +1,46 @@
++// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
++/*
++ * DT-overlay for the AMPAK AP6398S wifi/bluetooth module in the M.2 E-key
++ * socket of the Radxa ROCK Pi N10. The wifi side on sdio0 enumerates by
++ * itself; this describes the bluetooth side on uart0.
++ */
++
++/dts-v1/;
++/plugin/;
++
++#include <dt-bindings/gpio/gpio.h>
++#include <dt-bindings/interrupt-controller/irq.h>
++#include <dt-bindings/pinctrl/rockchip.h>
++
++&pinctrl {
++	bluetooth {
++		bt_enable_h: bt-enable-h {
++			rockchip,pins = <2 RK_PD4 RK_FUNC_GPIO &pcfg_pull_none>;
++		};
++
++		bt_host_wake_l: bt-host-wake-l {
++			rockchip,pins = <0 RK_PA5 RK_FUNC_GPIO &pcfg_pull_none>;
++		};
++
++		bt_wake_l: bt-wake-l {
++			rockchip,pins = <2 RK_PD2 RK_FUNC_GPIO &pcfg_pull_none>;
++		};
++	};
++};
++
++&uart0 {
++	pinctrl-0 = <&uart0_xfer &uart0_cts &uart0_rts>;
++
++	bluetooth {
++		compatible = "brcm,bcm4329-bt";
++		clocks = <&hym8563>;
++		clock-names = "lpo";
++		device-wakeup-gpios = <&gpio2 RK_PD2 GPIO_ACTIVE_HIGH>;
++		interrupt-names = "host-wakeup";
++		interrupt-parent = <&gpio0>;
++		interrupts = <RK_PA5 IRQ_TYPE_LEVEL_HIGH>;
++		pinctrl-names = "default";
++		pinctrl-0 = <&bt_enable_h &bt_host_wake_l &bt_wake_l>;
++		shutdown-gpios = <&gpio2 RK_PD4 GPIO_ACTIVE_HIGH>;
++	};
++};
+-- 
+2.53.0
+
