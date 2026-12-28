@@ -262,6 +262,14 @@ LABEL ${DISTRO}
   APPEND boot=UUID=${UUID_SYSTEM} disk=UUID=${UUID_STORAGE} quiet ${EXTRA_CMDLINE}
 EOF
 
+    FDTOVERLAYS=""
+    for dtbo in $(${SCRIPTS}/uboot_helper ${PROJECT} ${DEVICE} ${UBOOT_SYSTEM} overlays); do
+      FDTOVERLAYS+=" /overlays/${dtbo}"
+    done
+    if [ -n "${FDTOVERLAYS}" ]; then
+      sed -e "/^  FDT /a\\  FDTOVERLAYS${FDTOVERLAYS}" -i "${IMG_TMP}/extlinux/extlinux.conf"
+    fi
+
     mcopy -s "${IMG_TMP}/extlinux" :: >"${SAVE_ERROR}" 2>&1 || show_error
   fi
 

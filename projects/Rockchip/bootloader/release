@@ -22,3 +22,8 @@ fi
 
 DTB_PREFIX="${DEVICE//X/}"
 cp -av "${SRCDIR}"/"${DTB_PREFIX,,}"*.dtb "${DSTDIR}"
+
+for dtbo in $("${SCRIPTS}"/uboot_helper "${PROJECT}" "${DEVICE}" "${UBOOT_SYSTEM}" overlays); do
+  mkdir -p "${DSTDIR}"/overlays
+  cp -av "${SRCDIR}"/overlays/"${dtbo}" "${DSTDIR}"/overlays || exit 1
+done
