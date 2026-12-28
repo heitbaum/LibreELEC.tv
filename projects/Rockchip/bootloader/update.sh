@@ -70,6 +70,32 @@ fi
     echo "done"
   fi
 
+# add device tree overlays that older installs boot without
+  for all_dtb in ${BOOT_ROOT}/*.dtb; do
+    [ -f "$all_dtb" ] || continue
+    dtb=$(basename ${all_dtb})
+
+    case "${dtb}" in
+      rk3399pro-rock-pi-n10.dtb)
+        new_dtbo=rk3399pro-rock-pi-n10-ap6398s.dtbo
+        ;;
+      *)
+        continue
+        ;;
+    esac
+
+    if [ -f ${SYSTEM_ROOT}/usr/share/bootloader/overlays/${new_dtbo} ] && \
+       grep -q "FDT /${dtb}" ${BOOT_ROOT}/extlinux/extlinux.conf && \
+       ! grep -q "FDTOVERLAYS" ${BOOT_ROOT}/extlinux/extlinux.conf; then
+      echo -n "Adding ${new_dtbo}... "
+      mkdir -p ${BOOT_ROOT}/overlays
+      cp -p ${SYSTEM_ROOT}/usr/share/bootloader/overlays/${new_dtbo} ${BOOT_ROOT}/overlays && \
+      sed -e "/^  FDT \/${dtb}/a\\  FDTOVERLAYS /overlays/${new_dtbo}" \
+          -i ${BOOT_ROOT}/extlinux/extlinux.conf
+      echo "done"
+    fi
+  done
+
 # update device tree overlays
   if [ -d ${BOOT_ROOT}/overlays ]; then
     echo -n "Updating Device Tree Overlays... "

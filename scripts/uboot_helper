@@ -408,6 +408,7 @@ devices = \
       },
       'rock-pi-n10': {
         'dtb': 'rk3399pro-rock-pi-n10.dtb',
+        'overlays': 'rk3399pro-rock-pi-n10-ap6398s.dtbo',
         'config': 'rock-pi-n10-rk3399pro_defconfig'
       },
       'rockpro64': {
