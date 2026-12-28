@@ -70,6 +70,19 @@ fi
     echo "done"
   fi
 
+# update device tree overlays
+  if [ -d ${BOOT_ROOT}/overlays ]; then
+    echo -n "Updating Device Tree Overlays... "
+    for all_dtbo in ${BOOT_ROOT}/overlays/*.dtbo; do
+      [ -f "$all_dtbo" ] || continue
+      dtbo=$(basename ${all_dtbo})
+      if [ -f ${SYSTEM_ROOT}/usr/share/bootloader/overlays/${dtbo} ]; then
+        cp -p ${SYSTEM_ROOT}/usr/share/bootloader/overlays/${dtbo} ${BOOT_ROOT}/overlays
+      fi
+    done
+    echo "done"
+  fi
+
 # update bootloader
   loader_sig() {
     dd if="${1}" bs=4 skip=8192 count=1 2>/dev/null | md5sum | awk '{print $1}'
