@@ -322,6 +322,12 @@ makeinstall_target() {
         cp -v ${dtb} ${INSTALL}/usr/share/bootloader
       fi
     done
+    for dtbo in arch/${TARGET_KERNEL_ARCH}/boot/dts/*/*.dtbo; do
+      if [ -f ${dtbo} ]; then
+        mkdir -p ${INSTALL}/usr/share/bootloader/overlays
+        cp -v ${dtbo} ${INSTALL}/usr/share/bootloader/overlays
+      fi
+    done
   elif [ "${BOOTLOADER}" = "bcm2835-bootloader" ]; then
     # RPi firmware will decompress gzipped kernels prior to booting
     if [ "${TARGET_KERNEL_ARCH}" = "arm64" ]; then
