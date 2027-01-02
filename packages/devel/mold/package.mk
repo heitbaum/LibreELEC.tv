@@ -2,8 +2,8 @@
 # Copyright (C) 2022-present Team LibreELEC (https://libreelec.tv)
 
 PKG_NAME="mold"
-PKG_VERSION="3.1.0"
-PKG_SHA256="316190e9f5cb3d022f530fd745da2f969d6fcbdc922c7fbd25416f0e608fb399"
+PKG_VERSION="3.2.0"
+PKG_SHA256="8e1e64313d2fbb1f300de9e44ff5ca0dacf5891b31b052354008c454f458c8c2"
 PKG_LICENSE="MIT"
 PKG_SITE="https://github.com/rui314/mold"
 PKG_URL="https://github.com/rui314/mold/archive/refs/tags/v${PKG_VERSION}.tar.gz"
